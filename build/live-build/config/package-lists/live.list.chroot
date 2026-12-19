@@ -1,0 +1,5 @@
+# Live boot runtime (ensures hybrid ISO boots directly into desktop)
+live-boot
+live-config
+live-config-systemd
+user-setup

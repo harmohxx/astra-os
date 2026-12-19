@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build a real bootable ASTRA OS Debian Bookworm live ISO (amd64).
-# Must be run on Debian/Ubuntu (or WSL2/Linux container) with live-build installed.
+# Must be run on Debian/Ubuntu (or in a privileged debian:bookworm container)
+# with live-build installed.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -9,7 +10,7 @@ LIVE_BUILD_DIR="${SCRIPT_DIR}/live-build"
 OUT_DIR="${PROJECT_ROOT}/build_out"
 
 if [ "$(uname -s)" != "Linux" ]; then
-  echo "ERROR: Debian live-build requires a Linux host (WSL2 Ubuntu/Debian or Linux VM)." >&2
+  echo "ERROR: Debian live-build requires a Linux host (Debian/Ubuntu, WSL2, or Docker debian:bookworm)." >&2
   exit 1
 fi
 
@@ -23,16 +24,23 @@ if [ "$(id -u)" -ne 0 ]; then
   exit 1
 fi
 
+export DEBIAN_FRONTEND=noninteractive
 mkdir -p "${OUT_DIR}"
 cd "${LIVE_BUILD_DIR}"
 
+echo "[0/3] Environment diagnostics:"
+lb --version || true
+grep -E '^(PRETTY_NAME|VERSION_ID)=' /etc/os-release || true
+df -h "${LIVE_BUILD_DIR}" || true
+
 echo "[1/3] Configuring Debian Bookworm live-build profile..."
+rm -rf .build chroot binary live-image-*.iso *.iso
 ./auto/config
 
 echo "[2/3] Building ASTRA OS hybrid ISO (this takes several minutes and needs internet)..."
 lb build
 
-ISO_FILE="$(ls -1 live-image-amd64.hybrid.iso *.iso 2>/dev/null | head -n 1 || true)"
+ISO_FILE="$(find . -maxdepth 1 -type f -name '*.iso' | head -n 1 || true)"
 if [ -z "${ISO_FILE}" ]; then
   echo "ERROR: lb build finished but no .iso file was found." >&2
   exit 1
@@ -43,4 +51,5 @@ mv -f "${ISO_FILE}" "${TARGET}"
 (cd "${OUT_DIR}" && sha256sum "$(basename "${TARGET}")" > astra-os-amd64.hybrid.iso.sha256)
 
 echo "[3/3] DONE: ${TARGET}"
+ls -lh "${TARGET}"
 echo "Checksum: ${OUT_DIR}/astra-os-amd64.hybrid.iso.sha256"
