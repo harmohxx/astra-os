@@ -25,6 +25,8 @@ REQUIRED_FILES = (
     "system/security/99-astra.rules",
     "system/security/apparmor/usr.lib.astra.astra_api.py",
     "build/live-build/auto/config",
+    "build/live-build/config/archives/debian-security.list.chroot",
+    "build/live-build/config/archives/debian-security.list.binary",
     "build/live-build/config/hooks/normal/010-astra-identity.hook.chroot",
     "build/live-build/config/hooks/normal/020-astra-services.hook.chroot",
     "build/live-build/config/hooks/normal/030-astra-applications.hook.chroot",
@@ -101,6 +103,22 @@ def main():
     for launcher in REQUIRED_LAUNCHERS:
         if f"runtime/bin/{launcher}" not in hook:
             errors.append(f"live-build hook does not install launcher: {launcher}")
+
+    live_build_config = (ROOT / "build/live-build/auto/config").read_text(encoding="utf-8")
+    if "--security false" not in live_build_config:
+        errors.append("live-build profile does not disable the obsolete generated security archive")
+
+    for archive_name in (
+        "debian-security.list.chroot",
+        "debian-security.list.binary",
+    ):
+        archive = ROOT / "build/live-build/config/archives" / archive_name
+        if archive.is_file():
+            source = archive.read_text(encoding="utf-8")
+            if "@PARENT_DISTRIBUTION@-security" not in source:
+                errors.append(f"security archive does not use the bookworm-security suite: {archive_name}")
+            if "/updates" in source:
+                errors.append(f"security archive uses obsolete /updates suite: {archive_name}")
 
     if errors:
         print("FAIL: ASTRA live profile validation")
