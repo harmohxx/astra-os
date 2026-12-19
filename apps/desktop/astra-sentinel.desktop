@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=ASTRA Sentinel
+Comment=Inspect installed defensive tooling
+Exec=astra-sentinel
+Icon=security-high
+Terminal=true
+Categories=ASTRA;Security;

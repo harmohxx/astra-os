@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=ASTRA Eye
+Comment=Generate an offline geospatial dashboard from real local records
+Exec=astra-eye
+Icon=org.xfce.Terminal
+Terminal=false
+Categories=ASTRA;Science;Geography;
+Keywords=map;geospatial;incident;records;

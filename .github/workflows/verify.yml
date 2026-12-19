@@ -1,0 +1,25 @@
+name: Verify ASTRA OS
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build export artifacts
+        run: docker build -f Dockerfile.astra --output type=local,dest=build_out .
+      - name: Verify archive and source invariants
+        run: |
+          python3 tools/test_initramfs_builder.py
+          python3 tools/astra_validator.py
+      - name: Install QEMU
+        run: sudo apt-get update && sudo apt-get install -y qemu-system-x86
+      - name: Boot smoke test
+        run: bash tools/qemu_smoke_test.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: astra-artifacts
+          path: build_out/

@@ -1,0 +1,33 @@
+# ASTRA OS auditd baseline rules.
+# Installed to /etc/audit/rules.d/99-astra.rules.
+
+# Delete any existing rules first
+-D
+
+# Buffer size to avoid losing events under load
+-b 8192
+
+# Identity and authentication changes
+-w /etc/passwd -p wa -k astra_identity
+-w /etc/group -p wa -k astra_identity
+-w /etc/shadow -p wa -k astra_identity
+-w /etc/gshadow -p wa -k astra_identity
+-w /etc/sudoers -p wa -k astra_priv_esc
+-w /etc/sudoers.d/ -p wa -k astra_priv_esc
+
+# SSH and firewall configuration changes
+-w /etc/ssh/sshd_config -p wa -k astra_ssh
+-w /etc/nftables.conf -p wa -k astra_firewall
+
+# Kernel module loading and sysctl hardening changes
+-w /sbin/insmod -p x -k astra_kmods
+-w /sbin/rmmod -p x -k astra_kmods
+-w /sbin/modprobe -p x -k astra_kmods
+-w /etc/sysctl.d/99-astra-hardening.conf -p wa -k astra_sysctl
+
+# ASTRA evidence store and configuration
+-w /etc/astra/ -p wa -k astra_config
+-w /var/lib/astra/ -p wa -k astra_store
+
+# Time changes (tampering indicator)
+-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k astra_time

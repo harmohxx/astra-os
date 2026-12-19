@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+export ASTRA_ROOT=/opt/astra
+if [ "$#" -eq 0 ]; then
+  output_dir="${XDG_DOCUMENTS_DIR:-$HOME/Documents}/ASTRA"
+  mkdir -p "$output_dir"
+  output="$output_dir/astra_dashboard.html"
+  python3 /opt/astra/command/astra_dashboard.py --output "$output"
+  exec xdg-open "$output"
+fi
+exec python3 /opt/astra/command/astra_dashboard.py "$@"

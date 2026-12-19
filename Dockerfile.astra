@@ -1,0 +1,39 @@
+# syntax=docker/dockerfile:1
+# ASTRA OS - Military-Grade Kernel Build Environment
+FROM ubuntu:24.04 AS builder
+
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    build-essential \
+    bc \
+    bison \
+    flex \
+    libelf-dev \
+    libssl-dev \
+    kmod \
+    busybox-static \
+    cpio \
+    rsync \
+    git \
+    python3 \
+    zstd \
+    dwarves \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /astra-src
+COPY linux-master/linux-master/ /astra-src/
+COPY tools/ /astra-src/tools/
+COPY apps/ /astra-src/apps/
+
+# Verify Astra configuration and compile bzImage
+RUN make astra_defconfig && \
+    make -j$(nproc) bzImage && \
+    mkdir -p /dist && \
+    cp arch/x86/boot/bzImage /dist/vmlinuz-astra && \
+    cp .config /dist/astra-kernel.config && \
+    python3 /astra-src/tools/astra_initramfs_builder.py --busybox /usr/bin/busybox && \
+    cp /astra-src/build_out/astra_initramfs.cpio.gz /dist/astra_initramfs.cpio.gz && \
+    cd /dist && sha256sum vmlinuz-astra astra-kernel.config astra_initramfs.cpio.gz > SHA256SUMS
+
+FROM scratch AS export
+COPY --from=builder /dist/* /

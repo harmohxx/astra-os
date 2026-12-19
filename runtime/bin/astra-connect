@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+if [ -z "${ASTRA_CONNECT_CONFIG:-}" ]; then
+  if [ -d /var/lib/astra ] && [ -w /var/lib/astra ]; then
+    ASTRA_CONNECT_CONFIG=/var/lib/astra/connect_profiles.json
+  else
+    ASTRA_CONNECT_CONFIG="${XDG_DATA_HOME:-$HOME/.local/share}/astra/connect_profiles.json"
+  fi
+fi
+export ASTRA_CONNECT_CONFIG
+exec python3 /opt/astra/connect/astra_connect.py "$@"

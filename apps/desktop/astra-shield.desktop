@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=ASTRA Shield
+Comment=Inspect firewall, Tor routing, MAC spoofing, and USBGuard status
+Exec=xfce4-terminal --hold -e "astra-shield status"
+Icon=preferences-system-privacy
+Terminal=false
+Type=Application
+Categories=System;Security;

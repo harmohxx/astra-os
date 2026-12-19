@@ -1,0 +1,41 @@
+#!/bin/sh
+set -eu
+
+# Install default-deny inbound firewall rules
+if [ -f /opt/astra-src/system/security/nftables.conf ]; then
+  install -m 0644 -o root -g root /opt/astra-src/system/security/nftables.conf /etc/nftables.conf
+  systemctl enable nftables.service || true
+fi
+
+# Install kernel & network sysctl hardening defaults
+if [ -f /opt/astra-src/system/security/99-astra-hardening.conf ]; then
+  install -d -m 0755 /etc/sysctl.d
+  install -m 0644 -o root -g root /opt/astra-src/system/security/99-astra-hardening.conf /etc/sysctl.d/99-astra-hardening.conf
+fi
+
+# Install auditd security rules
+if [ -f /opt/astra-src/system/security/99-astra.rules ]; then
+  install -d -m 0750 /etc/audit/rules.d
+  install -m 0640 -o root -g root /opt/astra-src/system/security/99-astra.rules /etc/audit/rules.d/99-astra.rules
+  systemctl enable auditd.service || true
+fi
+
+# Install custom AppArmor profiles for ASTRA services
+if [ -d /opt/astra-src/system/security/apparmor ]; then
+  install -d -m 0755 /etc/apparmor.d
+  for profile in /opt/astra-src/system/security/apparmor/*; do
+    if [ -f "$profile" ]; then
+      install -m 0644 -o root -g root "$profile" /etc/apparmor.d/
+    fi
+  done
+  systemctl enable apparmor.service || true
+fi
+
+# Enable fail2ban if installed
+if [ -f /lib/systemd/system/fail2ban.service ]; then
+  systemctl enable fail2ban.service || true
+fi
+
+# Store reference copy under /etc/astra/security
+install -d -m 0755 /etc/astra/security
+cp -a /opt/astra-src/system/security/* /etc/astra/security/

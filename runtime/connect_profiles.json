@@ -1,0 +1,45 @@
+{
+  "cisa_feed": {
+    "type": "feed",
+    "name": "CISA Known Exploited Vulnerabilities",
+    "url": "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
+    "enabled": true,
+    "interval_seconds": 3600
+  },
+  "usgs_seismic": {
+    "type": "feed",
+    "name": "USGS Earthquake Hazards Feed",
+    "url": "https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson",
+    "enabled": true,
+    "interval_seconds": 900
+  },
+  "noaa_alerts": {
+    "type": "feed",
+    "name": "NOAA / NWS Active Alerts",
+    "url": "https://api.weather.gov/alerts/active",
+    "enabled": true,
+    "interval_seconds": 600
+  },
+  "gps_serial": {
+    "type": "hardware_serial",
+    "name": "NMEA GPS Receiver",
+    "device": "/dev/ttyUSB0",
+    "baudrate": 9600,
+    "enabled": false
+  },
+  "sdr_adsb": {
+    "type": "hardware_sdr",
+    "name": "RTL-SDR ADS-B 1090MHz Receiver",
+    "frequency_mhz": 1090.0,
+    "gain": "auto",
+    "enabled": false
+  },
+  "lora_meshtastic": {
+    "type": "hardware_mesh",
+    "name": "LoRa Meshtastic Node",
+    "interface": "serial",
+    "device": "/dev/ttyACM0",
+    "channel": "LongFast",
+    "enabled": false
+  }
+}

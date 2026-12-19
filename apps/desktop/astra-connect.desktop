@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=ASTRA Connect
+Comment=View authorized sensor and public-feed profiles
+Exec=astra-connect
+Icon=network-wired
+Terminal=true
+Categories=ASTRA;Settings;Network;

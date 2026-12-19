@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=ASTRA Command
+Comment=View actual local system status
+Exec=astra-command
+Icon=utilities-terminal
+Terminal=true
+Categories=ASTRA;System;

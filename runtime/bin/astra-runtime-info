@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+echo "ASTRA runtime image: $(cat /etc/os-release | sed -n 's/^PRETTY_NAME=//p')"
+echo "Authorized scope: ${ASTRA_AUTHORIZED_SCOPE:-not configured}"

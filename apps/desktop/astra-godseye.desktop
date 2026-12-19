@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=God's Eye Geospatial
+Comment=USGS and Satellite Earth Observation Feed
+Exec=astra-godseye
+Icon=applications-multimedia
+Terminal=true
+Categories=ASTRA;Intelligence;Geospatial;
+

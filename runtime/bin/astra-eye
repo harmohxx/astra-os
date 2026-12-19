@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+export ASTRA_SERVICES_DIR=/usr/lib/astra
+if [ -z "${ASTRA_STATE_DIR:-}" ]; then
+  if [ -d /var/lib/astra ] && [ -w /var/lib/astra ]; then
+    ASTRA_STATE_DIR=/var/lib/astra
+  else
+    ASTRA_STATE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/astra"
+  fi
+fi
+export ASTRA_STATE_DIR
+export ASTRA_ASSET_DIR=/opt/astra/assets
+
+if [ "$#" -eq 0 ]; then
+  output_dir="${XDG_DOCUMENTS_DIR:-$HOME/Documents}/ASTRA"
+  mkdir -p "$output_dir"
+  output="$output_dir/tactical_map.html"
+  python3 /opt/astra/eye/astra_eye.py --output "$output"
+  exec xdg-open "$output"
+fi
+
+exec python3 /opt/astra/eye/astra_eye.py "$@"

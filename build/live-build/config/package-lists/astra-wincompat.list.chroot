@@ -1,0 +1,5 @@
+# Windows application compatibility layer (amd64 Debian Bookworm main)
+# For 32-bit Windows binaries, enable i386 multiarch post-install:
+#   sudo dpkg --add-architecture i386 && sudo apt update && sudo apt install wine32
+wine
+wine64

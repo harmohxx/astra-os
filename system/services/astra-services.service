@@ -1,0 +1,21 @@
+[Unit]
+Description=ASTRA local operational-record API
+After=network.target
+
+[Service]
+Type=simple
+User=astra
+Group=astra
+StateDirectory=astra
+StateDirectoryMode=0750
+ExecStart=/usr/lib/astra/astra_api.py --state-dir /var/lib/astra
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/astra
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,6 @@
+This is an experimental ASTRA OS live environment.
+
+The initial live image contains only the minimal system foundation. Optional
+investigation, geospatial, AI, and defensive tooling must be installed through
+reviewed package profiles after their licences, dependencies, and operational
+authorization have been verified.

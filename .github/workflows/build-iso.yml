@@ -1,0 +1,60 @@
+name: Build ASTRA OS ISO
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build-live-iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate ASTRA live profile and unit tests
+        run: |
+          python3 tools/validate_live_profile.py
+          python3 tests/unit/test_astra_services.py
+          python3 tests/unit/test_astra_api.py
+          python3 tests/unit/test_adapters_and_ctl.py
+          python3 tests/unit/test_command_sentinel_dashboard.py
+          python3 tests/unit/test_astra_shield.py
+
+      - name: Install live-build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            live-build \
+            debootstrap \
+            xorriso \
+            squashfs-tools \
+            dosfstools \
+            mtools
+
+      - name: Ensure Linux script permissions and line endings
+        run: |
+          sed -i 's/\r$//' build/build_iso.sh build/live-build/auto/config build/live-build/config/hooks/normal/*.hook.chroot runtime/bin/astra-*
+          chmod +x build/build_iso.sh build/live-build/auto/config build/live-build/config/hooks/normal/*.hook.chroot runtime/bin/astra-*
+
+      - name: Build ASTRA OS Debian Bookworm hybrid ISO
+        run: sudo bash build/build_iso.sh
+
+      - name: Verify ISO output
+        run: |
+          ls -lh build_out/astra-os-amd64.hybrid.iso build_out/astra-os-amd64.hybrid.iso.sha256
+          (cd build_out && sha256sum -c astra-os-amd64.hybrid.iso.sha256)
+
+      - name: Upload ASTRA OS ISO artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: astra-os-iso
+          path: |
+            build_out/astra-os-amd64.hybrid.iso
+            build_out/astra-os-amd64.hybrid.iso.sha256
+          if-no-files-found: error
+          retention-days: 14

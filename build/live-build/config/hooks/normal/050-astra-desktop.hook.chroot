@@ -1,0 +1,95 @@
+#!/bin/sh
+set -eu
+
+# Windows-familiar bottom taskbar layout with Whisker Start Menu for new users.
+SKEL_XML_DIR="/etc/skel/.config/xfce4/xfconf/xfce-perchannel-xml"
+install -d -m 0755 "$SKEL_XML_DIR"
+
+cat >"$SKEL_XML_DIR/xfce4-panel.xml" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-panel" version="1.0">
+  <property name="configver" type="int" value="2"/>
+  <property name="panels" type="array">
+    <value type="int" value="1"/>
+    <property name="panel-1" type="empty">
+      <property name="position" type="string" value="p=8;x=640;y=700"/>
+      <property name="length" type="uint" value="100"/>
+      <property name="position-locked" type="bool" value="true"/>
+      <property name="size" type="uint" value="40"/>
+      <property name="icon-size" type="uint" value="24"/>
+      <property name="plugin-ids" type="array">
+        <value type="int" value="1"/>
+        <value type="int" value="2"/>
+        <value type="int" value="3"/>
+        <value type="int" value="4"/>
+        <value type="int" value="5"/>
+        <value type="int" value="6"/>
+        <value type="int" value="7"/>
+      </property>
+    </property>
+  </property>
+  <property name="plugins" type="empty">
+    <property name="plugin-1" type="string" value="whiskermenu"/>
+    <property name="plugin-2" type="string" value="tasklist">
+      <property name="show-labels" type="bool" value="true"/>
+      <property name="grouping" type="uint" value="1"/>
+    </property>
+    <property name="plugin-3" type="string" value="separator">
+      <property name="expand" type="bool" value="true"/>
+      <property name="style" type="uint" value="0"/>
+    </property>
+    <property name="plugin-4" type="string" value="systray"/>
+    <property name="plugin-5" type="string" value="pulseaudio"/>
+    <property name="plugin-6" type="string" value="clock"/>
+    <property name="plugin-7" type="string" value="showdesktop"/>
+  </property>
+</channel>
+EOF
+
+# Dark Windows-like theme defaults for XFCE
+cat >"$SKEL_XML_DIR/xsettings.xml" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xsettings" version="1.0">
+  <property name="Net" type="empty">
+    <property name="ThemeName" type="string" value="Adwaita-dark"/>
+    <property name="IconThemeName" type="string" value="Adwaita"/>
+  </property>
+  <property name="Gtk" type="empty">
+    <property name="CursorThemeName" type="string" value="Adwaita"/>
+  </property>
+</channel>
+EOF
+
+# Default ASTRA desktop wallpaper if bundled asset is present
+install -d -m 0755 /usr/share/backgrounds/astra
+if [ -f /opt/astra/assets/astra_logo.jpg ]; then
+  install -m 0644 /opt/astra/assets/astra_logo.jpg /usr/share/backgrounds/astra/astra-default.jpg
+  cat >"$SKEL_XML_DIR/xfce4-desktop.xml" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-desktop" version="1.0">
+  <property name="backdrop" type="empty">
+    <property name="screen0" type="empty">
+      <property name="monitor0" type="empty">
+        <property name="workspace0" type="empty">
+          <property name="last-image" type="string" value="/usr/share/backgrounds/astra/astra-default.jpg"/>
+          <property name="image-style" type="int" value="5"/>
+        </property>
+      </property>
+    </property>
+  </property>
+</channel>
+EOF
+fi
+
+# LightDM login screen branding
+if [ -d /etc/lightdm ]; then
+  cat >/etc/lightdm/lightdm-gtk-greeter.conf <<'EOF'
+[greeter]
+background=/usr/share/backgrounds/astra/astra-default.jpg
+theme-name=Adwaita-dark
+icon-theme-name=Adwaita
+font-name=Sans 10
+indicators=~host;~spacer;~clock;~spacer;~session;~a11y;~power
+clock-format=%H:%M
+EOF
+fi

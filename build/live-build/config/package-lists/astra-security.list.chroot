@@ -1,0 +1,27 @@
+# Sandboxing & defense-in-depth
+firejail
+bubblewrap
+fail2ban
+lynis
+clamav
+rkhunter
+aide
+usbguard
+
+# Privacy & encrypted storage
+keepassxc
+tor
+torsocks
+macchanger
+openssl
+
+# Network & forensic diagnostics (authorized use only)
+nmap
+tcpdump
+tshark
+dnsutils
+whois
+netcat-openbsd
+socat
+strace
+lsof
