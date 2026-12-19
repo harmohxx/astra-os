@@ -5,7 +5,8 @@ SCRIPT_DIR="$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)"
 PROJECT_ROOT="$(CDPATH= cd -- "${SCRIPT_DIR}/../../.." && pwd)"
 mkdir -p config/includes.chroot/opt
 rm -rf config/includes.chroot/opt/astra-src
-cp -a "${PROJECT_ROOT}/apps" "${PROJECT_ROOT}/applications" "${PROJECT_ROOT}/assets" "${PROJECT_ROOT}/astra_ctl.py" "${PROJECT_ROOT}/runtime" "${PROJECT_ROOT}/system" config/includes.chroot/opt/astra-src
+mkdir -p config/includes.chroot/opt/astra-src
+cp -a "${PROJECT_ROOT}/apps" "${PROJECT_ROOT}/applications" "${PROJECT_ROOT}/assets" "${PROJECT_ROOT}/astra_ctl.py" "${PROJECT_ROOT}/runtime" "${PROJECT_ROOT}/system" config/includes.chroot/opt/astra-src/
 
 lb config noauto \
   --mode debian \
