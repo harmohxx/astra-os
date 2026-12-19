@@ -15,8 +15,9 @@ import sys
 
 ROOT = Path(os.getenv("ASTRA_ROOT", Path(__file__).resolve().parents[2]))
 NFT_POLICY_CANDIDATES = (
-    Path("/etc/nftables.conf"),
     ROOT / "system" / "security" / "nftables.conf",
+    Path("/etc/astra/security/nftables.conf"),
+    Path("/etc/nftables.conf"),
 )
 
 

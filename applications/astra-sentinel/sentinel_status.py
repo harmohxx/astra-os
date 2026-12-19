@@ -39,16 +39,19 @@ TOOLS = {
 
 HARDENING_CONFIGS = {
     "nftables_policy": (
-        Path("/etc/nftables.conf"),
         ROOT / "system" / "security" / "nftables.conf",
+        Path("/etc/astra/security/nftables.conf"),
+        Path("/etc/nftables.conf"),
     ),
     "sysctl_hardening": (
-        Path("/etc/sysctl.d/99-astra-hardening.conf"),
         ROOT / "system" / "security" / "99-astra-hardening.conf",
+        Path("/etc/astra/security/99-astra-hardening.conf"),
+        Path("/etc/sysctl.d/99-astra-hardening.conf"),
     ),
     "auditd_rules": (
-        Path("/etc/audit/rules.d/99-astra.rules"),
         ROOT / "system" / "security" / "99-astra.rules",
+        Path("/etc/astra/security/99-astra.rules"),
+        Path("/etc/audit/rules.d/99-astra.rules"),
     ),
 }
 
