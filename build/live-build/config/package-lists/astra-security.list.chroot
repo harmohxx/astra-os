@@ -7,7 +7,7 @@ clamav
 rkhunter
 aide
 usbguard
-suricata/bookworm-backports
+suricata
 yara
 apparmor-profiles
 apparmor-profiles-extra

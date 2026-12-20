@@ -48,6 +48,7 @@ jobs:
             build/live-build/auto/config \
             build/live-build/config/hooks/normal/*.hook.chroot \
             build/live-build/config/archives/*.list.* \
+            build/live-build/config/archives/*.pref.* \
             build/live-build/config/package-lists/*.list.chroot \
             runtime/bin/astra-* \
             tools/secure_boot/*.sh \
@@ -96,6 +97,8 @@ jobs:
         if: failure()
         run: |
           if [ -f build_out/build_iso.log ]; then
+            echo "=== Error lines in build_iso.log ==="
+            grep -nE '^(E:|Err:|dpkg:|.*unmet dependencies|.*Unable to locate|.*exit code)' build_out/build_iso.log | tail -n 50 || true
             echo "=== Last 120 lines of build_iso.log ==="
             tail -n 120 build_out/build_iso.log
           fi

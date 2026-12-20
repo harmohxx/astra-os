@@ -44,6 +44,9 @@ REQUIRED_FILES = (
     "build/live-build/config/package-lists/astra-core.list.chroot",
     "build/live-build/config/package-lists/astra-security.list.chroot",
     "build/live-build/config/archives/backports.list.chroot",
+    "build/live-build/config/archives/backports.pref.chroot",
+    "build/live-build/config/archives/backports.list.binary",
+    "build/live-build/config/archives/backports.pref.binary",
     "build/live-build/config/package-lists/astra-wincompat.list.chroot",
 )
 REQUIRED_PACKAGES = {
