@@ -12,6 +12,7 @@ import subprocess
 import sys
 
 ROOT = Path(os.getenv("ASTRA_ROOT", Path(__file__).resolve().parents[2]))
+PORTABLE_TOOLS_DIR = ROOT / "runtime" / "tools"
 
 TOOLS = {
     "nftables": ["nft", "list", "ruleset"],
@@ -35,6 +36,16 @@ TOOLS = {
     "nmap": ["nmap", "--version"],
     "tcpdump": ["tcpdump", "--version"],
     "tshark": ["tshark", "--version"],
+    "wazuh-agentd": ["wazuh-agentd", "-V"],
+    "velociraptor": ["velociraptor", "version"],
+    "falco": ["falco", "--version"],
+    "sigma": ["sigma", "version"],
+    "trivy": ["trivy", "--version"],
+    "volatility": ["vol", "-h"],
+    "kismet": ["kismet", "--version"],
+    "prometheus": ["prometheus", "--version"],
+    "grafana": ["grafana-server", "-v"],
+    "netdata": ["netdata", "-v"],
 }
 
 HARDENING_CONFIGS = {
@@ -93,15 +104,26 @@ def _check_hardening_configs():
     return results
 
 
+def _resolve_tool(exe_name):
+    found = shutil.which(exe_name)
+    if found:
+        return found
+    for candidate in (PORTABLE_TOOLS_DIR / exe_name, PORTABLE_TOOLS_DIR / f"{exe_name}.exe"):
+        if candidate.is_file():
+            return str(candidate)
+    return None
+
+
 def inspect():
     tools = {}
     for name, command in TOOLS.items():
-        if not shutil.which(command[0]):
+        exe_path = _resolve_tool(command[0])
+        if not exe_path:
             tools[name] = {"status": "not-installed"}
             continue
         try:
             result = subprocess.run(
-                command,
+                [exe_path] + command[1:],
                 text=True,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,

@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# ASTRA OS - Military-Grade Kernel Build Environment
+# ASTRA OS - Hardened Experimental Kernel Build Environment
 FROM ubuntu:24.04 AS builder
 
 ENV DEBIAN_FRONTEND=noninteractive

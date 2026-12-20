@@ -158,6 +158,125 @@ def cmd_shield(args):
     return subprocess.run(forward_args).returncode
 
 
+def cmd_attest(args):
+    script = ROOT / "applications" / "astra-attest" / "astra_attest.py"
+    if not script.exists():
+        print(f"Error: {script} not found", file=sys.stderr)
+        return 1
+    forward = [sys.executable, str(script)]
+    if args.extra_args:
+        forward.extend(args.extra_args)
+    return subprocess.run(forward).returncode
+
+
+def cmd_compliance(args):
+    script = ROOT / "applications" / "astra-sentinel" / "astra_compliance.py"
+    if not script.exists():
+        print(f"Error: {script} not found", file=sys.stderr)
+        return 1
+    forward = [sys.executable, str(script)]
+    if args.extra_args:
+        forward.extend(args.extra_args)
+    return subprocess.run(forward).returncode
+
+
+def monitor_doctor():
+    """Evaluate readiness of all monitoring adapters, Shodan, AIS, and scope config."""
+    import importlib.util
+
+    catalog_path = ROOT / "runtime" / "gov_monitoring_catalog.json"
+    env_template = ROOT / "runtime" / "env.template"
+    scope = os.getenv("ASTRA_AUTHORIZED_SCOPE", "").strip()
+    report = {
+        "authorized_scope_configured": bool(scope),
+        "authorized_scope_entries": [s.strip() for s in scope.split(",") if s.strip()],
+        "env_template_present": env_template.is_file(),
+        "external_feeds": {
+            "shodan": "READY" if (os.getenv("SHODAN_API_KEY") and scope) else "MISSING_KEY_OR_SCOPE",
+            "ais": "READY" if (os.getenv("ASTRA_AIS_API_URL") and os.getenv("ASTRA_AIS_API_TOKEN") and scope) else "MISSING_CONFIG_OR_SCOPE",
+            "adsb_public": "PUBLIC_FEED_READY",
+            "cisa_kev": "PUBLIC_FEED_READY",
+            "nasa_gibs": "PUBLIC_FEED_READY",
+            "noaa_nws": "PUBLIC_FEED_READY",
+            "usgs_seismic": "PUBLIC_FEED_READY",
+        },
+        "monitoring_tools": {},
+    }
+    if catalog_path.is_file():
+        data = json.loads(catalog_path.read_text(encoding="utf-8"))
+        if str(APPS_DIR) not in sys.path:
+            sys.path.insert(0, str(APPS_DIR))
+        for tool in data.get("tools", []):
+            adapter = ROOT / tool["adapter"]
+            if not adapter.is_file():
+                report["monitoring_tools"][tool["id"]] = {"readiness": "MISSING_ADAPTER"}
+                continue
+            try:
+                spec = importlib.util.spec_from_file_location(f"astra_app_{tool['id']}", adapter)
+                module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+                info = module.status() if hasattr(module, "status") else {}
+                report["monitoring_tools"][tool["id"]] = info
+            except Exception as exc:
+                report["monitoring_tools"][tool["id"]] = {"readiness": "ERROR", "error": str(exc)[:200]}
+    return report
+
+
+def cmd_monitor(args):
+    catalog_path = ROOT / "runtime" / "gov_monitoring_catalog.json"
+    if not args.action or args.action == "list":
+        if not catalog_path.exists():
+            print(f"Error: {catalog_path} not found", file=sys.stderr)
+            return 1
+        data = json.loads(catalog_path.read_text(encoding="utf-8"))
+        print(f"{data.get('suite', 'Government Monitoring Suite')}")
+        print(f"{'ID':<16} | {'CATEGORY':<30} | {'GITHUB'}")
+        print("-" * 92)
+        for tool in data.get("tools", []):
+            print(f"{tool['id']:<16} | {tool['category']:<30} | {tool['github']}")
+        return 0
+    if args.action == "doctor":
+        print(json.dumps(monitor_doctor(), indent=2))
+        return 0
+    if args.action == "status":
+        import importlib.util
+
+        if not catalog_path.exists():
+            print(f"Error: {catalog_path} not found", file=sys.stderr)
+            return 1
+        data = json.loads(catalog_path.read_text(encoding="utf-8"))
+        if str(APPS_DIR) not in sys.path:
+            sys.path.insert(0, str(APPS_DIR))
+        results = {}
+        for tool in data.get("tools", []):
+            adapter = ROOT / tool["adapter"]
+            if not adapter.exists():
+                results[tool["id"]] = {"status": "missing-adapter"}
+                continue
+            try:
+                spec = importlib.util.spec_from_file_location(f"astra_app_{tool['id']}", adapter)
+                module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+                if hasattr(module, "status"):
+                    results[tool["id"]] = module.status()
+                else:
+                    results[tool["id"]] = {"status": "no-status-hook"}
+            except Exception as exc:
+                results[tool["id"]] = {"status": "error", "error": str(exc)[:300]}
+        print(json.dumps(results, indent=2))
+        return 0
+    if args.action == "run":
+        if not args.tool:
+            print("Error: specify a monitoring tool id to run.", file=sys.stderr)
+            return 1
+        script = APPS_DIR / f"{args.tool}.py"
+        if not script.exists():
+            print(f"Error: adapter not found: {script}", file=sys.stderr)
+            return 1
+        return subprocess.run([sys.executable, str(script)] + args.extra_args).returncode
+    return 1
+
+
 def main():
     parser = argparse.ArgumentParser(
         description="ASTRA OS Unified Management and Control Interface",
@@ -205,6 +324,20 @@ def main():
     shield_parser = subparsers.add_parser("shield", help="Firewall, Tor routing, MAC spoofing, and USBGuard controls")
     shield_parser.add_argument("extra_args", nargs=argparse.REMAINDER, help="Arguments passed to astra_shield")
 
+    # attest
+    attest_parser = subparsers.add_parser("attest", help="UEFI Secure Boot, TPM 2.0 PCR measurements, and integrity baseline")
+    attest_parser.add_argument("extra_args", nargs=argparse.REMAINDER, help="Arguments passed to astra_attest")
+
+    # compliance
+    comp_parser = subparsers.add_parser("compliance", help="CIS / NIST SP 800-53 baseline self-assessment (no certification claimed)")
+    comp_parser.add_argument("extra_args", nargs=argparse.REMAINDER, help="Arguments passed to astra_compliance")
+
+    # monitor
+    mon_parser = subparsers.add_parser("monitor", help="Government monitoring suite catalog, status, doctor, and adapters")
+    mon_parser.add_argument("action", choices=["list", "status", "doctor", "run"], nargs="?", default="list")
+    mon_parser.add_argument("tool", nargs="?", help="Tool id for 'run' (e.g. wazuh, velociraptor, opencti)")
+    mon_parser.add_argument("extra_args", nargs=argparse.REMAINDER, help="Arguments passed to monitoring adapter")
+
     args = parser.parse_args()
     if not args.command:
         parser.print_help()
@@ -231,6 +364,12 @@ def main():
         return cmd_dashboard(args)
     elif args.command == "shield":
         return cmd_shield(args)
+    elif args.command == "attest":
+        return cmd_attest(args)
+    elif args.command == "compliance":
+        return cmd_compliance(args)
+    elif args.command == "monitor":
+        return cmd_monitor(args)
 
     return 0
 

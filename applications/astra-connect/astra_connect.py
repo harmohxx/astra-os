@@ -56,7 +56,61 @@ DEFAULT_PROFILES = {
         "device": "/dev/ttyACM0",
         "channel": "LongFast",
         "enabled": False,
-    }
+    },
+    "wazuh_manager": {
+        "type": "siem_xdr",
+        "name": "Wazuh SIEM/XDR Manager",
+        "url_env": "WAZUH_API_URL",
+        "enabled": False,
+    },
+    "opencti_tip": {
+        "type": "threat_intel",
+        "name": "OpenCTI Threat Intelligence Platform",
+        "url_env": "OPENCTI_URL",
+        "enabled": False,
+    },
+    "misp_sharing": {
+        "type": "threat_intel",
+        "name": "MISP Threat Sharing Platform",
+        "url_env": "MISP_URL",
+        "enabled": False,
+    },
+    "arkime_nsm": {
+        "type": "nsm_pcap",
+        "name": "Arkime Full Packet Capture Viewer",
+        "url_env": "ARKIME_VIEWER_URL",
+        "enabled": False,
+    },
+    "dfir_iris": {
+        "type": "case_mgmt",
+        "name": "DFIR-IRIS Incident Response Platform",
+        "url_env": "DFIR_IRIS_URL",
+        "enabled": False,
+    },
+    "timesketch": {
+        "type": "forensics",
+        "name": "Timesketch Collaborative Timeline",
+        "url_env": "TIMESKETCH_URL",
+        "enabled": False,
+    },
+    "kismet_sensor": {
+        "type": "rf_sensor",
+        "name": "Kismet Wireless/RF/SDR Sensor",
+        "url_env": "KISMET_URL",
+        "enabled": False,
+    },
+    "opentak_server": {
+        "type": "tactical_sa",
+        "name": "OpenTAKServer (ATAK/iTAK CoT Relay)",
+        "url_env": "OPENTAK_URL",
+        "enabled": False,
+    },
+    "prometheus_stack": {
+        "type": "observability",
+        "name": "Prometheus / Grafana / Netdata Telemetry",
+        "url_env": "PROMETHEUS_URL",
+        "enabled": False,
+    },
 }
 
 

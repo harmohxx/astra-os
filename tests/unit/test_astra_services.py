@@ -18,6 +18,7 @@ class AstraStoreTests(unittest.TestCase):
         self.store.add_user("bootstrap", "admin", "system-administrator", "admin-password-123")
         self.store.add_user("admin", "forensic", "digital-forensics-officer", "forensic-password-123")
         self.store.add_user("admin", "geo", "geospatial-analyst", "geo-password-123")
+        self.store.add_user("admin", "analyst", "intelligence-analyst", "analyst-password-123")
         self.store.add_user("admin", "emergency", "emergency-operations-officer", "emergency-password-123")
 
     def tearDown(self):
@@ -48,6 +49,21 @@ class AstraStoreTests(unittest.TestCase):
     def test_role_is_enforced(self):
         with self.assertRaises(PermissionError):
             self.store.create_case("geo", "Unauthorized", "none")
+
+    def test_collection_is_hashed_audited_and_mapped(self):
+        sources = [{"name": "test-feed", "limitations": "test data"}]
+        records = [
+            {"kind": "aircraft", "icao24": "abc123", "callsign": "TEST1", "latitude": -1.2921, "longitude": 36.8219},
+            {"kind": "ship", "mmsi": "123456789", "name": "TEST VESSEL", "latitude": None, "longitude": None},
+        ]
+        collection_id, digest, mapped = self.store.record_collection("analyst", sources, records, "2026-12-20T00:00:00+00:00")
+        self.assertTrue(collection_id.startswith("COL-"))
+        self.assertEqual(len(digest), 64)
+        self.assertEqual(mapped, 1)
+        exported, verified = self.store.export_collection("analyst", collection_id)
+        self.assertTrue(verified)
+        self.assertEqual(exported["records"][0]["callsign"], "TEST1")
+        self.assertTrue(self.store.verify_audit())
 
     def test_password_session_entities_and_timeline(self):
         session = self.store.authenticate("forensic", "forensic-password-123")

@@ -19,11 +19,22 @@ REQUIRED_FILES = (
     "applications/astra-command/astra_dashboard.py",
     "applications/astra-sentinel/sentinel_status.py",
     "applications/astra-sentinel/astra_shield.py",
+    "applications/astra-sentinel/astra_compliance.py",
+    "applications/astra-attest/astra_attest.py",
     "assets/nasa_blue_marble_2048.jpg",
     "system/security/nftables.conf",
     "system/security/99-astra-hardening.conf",
     "system/security/99-astra.rules",
     "system/security/apparmor/usr.lib.astra.astra_api.py",
+    "system/security/apparmor/usr.lib.astra.astra_ctl.py",
+    "system/security/apparmor/opt.astra.astra_attest.py",
+    "system/services/astra-attest.service",
+    "runtime/env.template",
+    "tools/secure_boot/generate_keys.sh",
+    "tools/secure_boot/sign_boot_chain.sh",
+    "tools/secure_boot/qemu_secure_boot_test.sh",
+    "tools/bootstrap_gov_stack.sh",
+    "docs/SECURE_BOOT_ATTESTATION.md",
     "build/live-build/auto/config",
     "build/live-build/config/hooks/normal/010-astra-identity.hook.chroot",
     "build/live-build/config/hooks/normal/020-astra-services.hook.chroot",
@@ -32,6 +43,7 @@ REQUIRED_FILES = (
     "build/live-build/config/hooks/normal/050-astra-desktop.hook.chroot",
     "build/live-build/config/package-lists/astra-core.list.chroot",
     "build/live-build/config/package-lists/astra-security.list.chroot",
+    "build/live-build/config/archives/backports.list.chroot",
     "build/live-build/config/package-lists/astra-wincompat.list.chroot",
 )
 REQUIRED_PACKAGES = {
@@ -53,17 +65,28 @@ REQUIRED_PACKAGES = {
     "bubblewrap",
     "lynis",
     "cryptsetup",
+    "suricata",
+    "yara",
+    "unattended-upgrades",
+    "tpm2-tools",
+    "sbsigntool",
+    "efitools",
+    "mokutil",
     "wine",
 }
 REQUIRED_LAUNCHERS = (
     "astra-ctl",
     "astra-dashboard",
     "astra-shield",
+    "astra-attest",
+    "astra-compliance",
     "astra-eye",
     "astra-command",
     "astra-sentinel",
     "astra-connect",
     "astra-godseye",
+    "astra-domain-awareness",
+    "astra-services-ctl",
 )
 
 
@@ -73,7 +96,9 @@ def _read_packages(directory):
         for line in list_file.read_text(encoding="utf-8").splitlines():
             stripped = line.split("#", 1)[0].strip()
             if stripped:
-                packages.update(stripped.split())
+                # live-build accepts APT target-release syntax (package/suite);
+                # validate the package name while preserving the profile line.
+                packages.update(item.split("/", 1)[0] for item in stripped.split())
     return packages
 
 

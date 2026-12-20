@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "suite": "ASTRA OS Government Monitoring Suite",
+  "note": "Catalog of open-source defensive, SOC, DFIR, RF, tactical SA, and observability platforms integrated via ASTRA adapters. None are bundled or claimed active until installed/deployed and configured by the operator.",
+  "tools": [
+    {
+      "id": "wazuh",
+      "name": "Wazuh",
+      "category": "SIEM / XDR",
+      "github": "https://github.com/wazuh/wazuh",
+      "adapter": "apps/wazuh.py",
+      "compliance": ["NIST SP 800-53", "ISO 27001", "CIS", "FedRAMP"],
+      "description": "Log aggregation, file integrity monitoring (FIM), vulnerability detection, and compliance auditing."
+    },
+    {
+      "id": "velociraptor",
+      "name": "Velociraptor",
+      "category": "EDR / DFIR",
+      "github": "https://github.com/Velocidex/velociraptor",
+      "adapter": "apps/velociraptor.py",
+      "compliance": ["IR / Forensics"],
+      "description": "Endpoint detection, response, and VQL-based live artifact hunting across fleets."
+    },
+    {
+      "id": "falco",
+      "name": "Falco",
+      "category": "Runtime Security",
+      "github": "https://github.com/falcosecurity/falco",
+      "adapter": "apps/falco.py",
+      "compliance": ["Cloud-Native / Zero Trust"],
+      "description": "Kernel eBPF syscall-based runtime threat detection for Linux hosts and containers."
+    },
+    {
+      "id": "sigma_rules",
+      "name": "Sigma",
+      "category": "Detection Engineering",
+      "github": "https://github.com/SigmaHQ/sigma",
+      "adapter": "apps/sigma_rules.py",
+      "compliance": ["MITRE ATT&CK"],
+      "description": "Vendor-neutral SIEM detection signature format and validation engine."
+    },
+    {
+      "id": "opencti",
+      "name": "OpenCTI",
+      "category": "Threat Intelligence",
+      "github": "https://github.com/OpenCTI-Platform/opencti",
+      "adapter": "apps/opencti.py",
+      "compliance": ["STIX2 / TAXII", "MITRE ATT&CK"],
+      "description": "Cyber threat intelligence knowledge graph for actors, campaigns, and IoCs."
+    },
+    {
+      "id": "misp",
+      "name": "MISP",
+      "category": "Threat Intelligence",
+      "github": "https://github.com/MISP/MISP",
+      "adapter": "apps/misp.py",
+      "compliance": ["STIX / MISP"],
+      "description": "Inter-agency malware information sharing and automated IoC exchange."
+    },
+    {
+      "id": "arkime",
+      "name": "Arkime",
+      "category": "Network Security Monitoring",
+      "github": "https://github.com/arkime/arkime",
+      "adapter": "apps/arkime.py",
+      "compliance": ["Full PCAP / NSM"],
+      "description": "Large-scale full packet capture, session indexing, and forensic network search."
+    },
+    {
+      "id": "dfir_iris",
+      "name": "DFIR-IRIS",
+      "category": "Incident Response",
+      "github": "https://github.com/dfir-iris/iris-web",
+      "adapter": "apps/dfir_iris.py",
+      "compliance": ["SOC Case Management"],
+      "description": "Collaborative incident response case management, IOC tracking, and timelines."
+    },
+    {
+      "id": "timesketch",
+      "name": "Timesketch",
+      "category": "Digital Forensics",
+      "github": "https://github.com/google/timesketch",
+      "adapter": "apps/timesketch.py",
+      "compliance": ["Forensic Timeline"],
+      "description": "Collaborative forensic timeline analysis for multi-source incident investigations."
+    },
+    {
+      "id": "volatility",
+      "name": "Volatility 3",
+      "category": "Memory Forensics",
+      "github": "https://github.com/volatilityfoundation/volatility3",
+      "adapter": "apps/volatility.py",
+      "compliance": ["RAM Forensics"],
+      "description": "Volatile memory dump forensics and malware artifact extraction."
+    },
+    {
+      "id": "trivy",
+      "name": "Trivy",
+      "category": "Vulnerability & SBOM",
+      "github": "https://github.com/aquasecurity/trivy",
+      "adapter": "apps/trivy.py",
+      "compliance": ["CycloneDX / SPDX SBOM"],
+      "description": "Filesystem, container, secret, misconfiguration, and SBOM vulnerability scanner."
+    },
+    {
+      "id": "kismet",
+      "name": "Kismet",
+      "category": "RF / Wireless Monitoring",
+      "github": "https://github.com/kismetwireless/kismet",
+      "adapter": "apps/kismet.py",
+      "compliance": ["Spectrum / WIDS"],
+      "description": "Wireless, Bluetooth, BLE, and SDR RF sensor detection and intrusion monitoring."
+    },
+    {
+      "id": "opentak",
+      "name": "OpenTAKServer",
+      "category": "Tactical Situational Awareness",
+      "github": "https://github.com/brian7704/OpenTAKServer",
+      "adapter": "apps/opentak.py",
+      "compliance": ["Cursor-on-Target (CoT)"],
+      "description": "Self-hosted ATAK/iTAK/WinTAK situational awareness and geofencing server."
+    },
+    {
+      "id": "observability",
+      "name": "Prometheus / Grafana / Netdata",
+      "category": "Infrastructure Observability",
+      "github": "https://github.com/prometheus/prometheus",
+      "adapter": "apps/observability.py",
+      "compliance": ["SRE / Telemetry"],
+      "description": "High-resolution node telemetry, time-series metrics, alerting, and SOC dashboards."
+    },
+    {
+      "id": "suricata",
+      "name": "Suricata",
+      "category": "Network IDS / IPS",
+      "github": "https://github.com/OISF/suricata",
+      "adapter": "apps/suricata.py",
+      "compliance": ["NSM", "IDS"],
+      "description": "Authorized-network intrusion detection, protocol telemetry, and alerting."
+    },
+    {
+      "id": "osquery",
+      "name": "osquery",
+      "category": "Endpoint Visibility",
+      "github": "https://github.com/osquery/osquery",
+      "adapter": "apps/osquery.py",
+      "compliance": ["Endpoint Inventory"],
+      "description": "Local endpoint inventory and posture queries; an official package is required."
+    },
+    {
+      "id": "zeek",
+      "name": "Zeek",
+      "category": "Network Security Monitoring",
+      "github": "https://github.com/zeek/zeek",
+      "adapter": "apps/zeek.py",
+      "compliance": ["NSM", "Protocol Analysis"],
+      "description": "Passive network protocol analysis; deploy only on authorized capture interfaces."
+    }
+  ]
+}

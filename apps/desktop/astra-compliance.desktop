@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=ASTRA Compliance
+Comment=Run automated security baseline self-assessment (CIS / NIST SP 800-53 mapping)
+Exec=astra-compliance
+Terminal=true
+Type=Application
+Categories=System;Security;

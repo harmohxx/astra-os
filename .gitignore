@@ -6,3 +6,13 @@ __pycache__/
 .pytest_cache/
 runtime/store/
 runtime/*.html
+runtime/tools/
+runtime/sigma-rules/
+runtime/collection-smoke/
+.env
+*.env
+*.key
+*.pem
+*.auth
+*.esl
+astra-sb-keys/

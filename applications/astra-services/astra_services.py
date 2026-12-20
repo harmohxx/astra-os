@@ -19,6 +19,14 @@ ROLES = {
     "investigator", "digital-forensics-officer", "geospatial-analyst",
     "emergency-operations-officer", "auditor", "read-only-user",
 }
+# Application-level sensitivity labels (Bell-LaPadula-style read-down / no-read-up).
+# NOTE: This is NOT a certified or accredited military Multi-Level Security (MLS) kernel.
+CLASSIFICATION_LEVELS = {
+    "UNCLASSIFIED": 0,
+    "INTERNAL": 1,
+    "RESTRICTED": 2,
+    "SENSITIVE": 3,
+}
 PASSWORD_ITERATIONS = int(os.getenv("ASTRA_PASSWORD_ITERATIONS", "200000"))
 
 
@@ -49,7 +57,8 @@ class AstraStore:
         self.db.executescript("""
             CREATE TABLE IF NOT EXISTS users (
               username TEXT PRIMARY KEY, role TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1,
-              created_at TEXT NOT NULL, password_salt TEXT, password_hash TEXT
+              created_at TEXT NOT NULL, password_salt TEXT, password_hash TEXT,
+              clearance TEXT NOT NULL DEFAULT 'UNCLASSIFIED'
             );
             CREATE TABLE IF NOT EXISTS sessions (
               session_id TEXT PRIMARY KEY, username TEXT NOT NULL REFERENCES users(username),
@@ -57,7 +66,8 @@ class AstraStore:
             );
             CREATE TABLE IF NOT EXISTS cases (
               case_id TEXT PRIMARY KEY, title TEXT NOT NULL, scope TEXT NOT NULL,
-              status TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL
+              status TEXT NOT NULL, created_by TEXT NOT NULL, created_at TEXT NOT NULL,
+              classification TEXT NOT NULL DEFAULT 'UNCLASSIFIED'
             );
             CREATE TABLE IF NOT EXISTS evidence (
               evidence_id TEXT PRIMARY KEY, case_id TEXT NOT NULL REFERENCES cases(case_id),
@@ -96,6 +106,12 @@ class AstraStore:
               object_id TEXT NOT NULL, details TEXT NOT NULL, previous_hash TEXT NOT NULL,
               entry_hash TEXT NOT NULL UNIQUE
             );
+            CREATE TABLE IF NOT EXISTS collections (
+              collection_id TEXT PRIMARY KEY, source_json TEXT NOT NULL,
+              collected_at TEXT NOT NULL, record_count INTEGER NOT NULL,
+              payload_sha256 TEXT NOT NULL, payload_json TEXT NOT NULL,
+              collected_by TEXT NOT NULL, created_at TEXT NOT NULL
+            );
         """)
         columns = {row[1] for row in self.db.execute("PRAGMA table_info(evidence)")}
         if "metadata_json" not in columns:
@@ -104,6 +120,11 @@ class AstraStore:
         for column in ("password_salt", "password_hash"):
             if column not in user_columns:
                 self.db.execute(f"ALTER TABLE users ADD COLUMN {column} TEXT")
+        if "clearance" not in user_columns:
+            self.db.execute("ALTER TABLE users ADD COLUMN clearance TEXT NOT NULL DEFAULT 'UNCLASSIFIED'")
+        case_columns = {row[1] for row in self.db.execute("PRAGMA table_info(cases)")}
+        if "classification" not in case_columns:
+            self.db.execute("ALTER TABLE cases ADD COLUMN classification TEXT NOT NULL DEFAULT 'UNCLASSIFIED'")
         self.db.commit()
 
     def close(self):
@@ -134,18 +155,34 @@ class AstraStore:
             raise ValueError("password must contain at least 12 characters")
         return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), bytes.fromhex(salt), PASSWORD_ITERATIONS).hex()
 
-    def add_user(self, actor, username, role, password=None):
+    def _require_clearance(self, actor, label):
+        norm = str(label).upper()
+        if norm not in CLASSIFICATION_LEVELS:
+            raise ValueError(f"unknown classification label: {label}")
+        record = self.db.execute("SELECT clearance, active FROM users WHERE username=?", (actor,)).fetchone()
+        if not record or not record["active"]:
+            raise PermissionError(f"{actor} is inactive or unknown")
+        actor_clearance = str(record["clearance"] or "UNCLASSIFIED").upper()
+        if CLASSIFICATION_LEVELS.get(actor_clearance, 0) < CLASSIFICATION_LEVELS[norm]:
+            raise PermissionError(f"{actor} clearance ({actor_clearance}) is below required label ({norm})")
+
+    def add_user(self, actor, username, role, password=None, clearance="UNCLASSIFIED"):
         if role not in ROLES:
             raise ValueError("unknown role")
+        norm_clearance = str(clearance).upper()
+        if norm_clearance not in CLASSIFICATION_LEVELS:
+            raise ValueError(f"unknown clearance: {clearance}")
         existing = self.db.execute("SELECT COUNT(*) FROM users").fetchone()[0]
         if existing:
             self._require_role(actor, {"system-administrator"})
         salt = secrets.token_hex(16) if password else None
         digest = self._password_hash(password, salt) if password else None
-        self.db.execute("INSERT INTO users (username, role, active, created_at, password_salt, password_hash) VALUES (?, ?, 1, ?, ?, ?)",
-                        (username, role, now(), salt, digest))
+        self.db.execute(
+            "INSERT INTO users (username, role, active, created_at, password_salt, password_hash, clearance) VALUES (?, ?, 1, ?, ?, ?, ?)",
+            (username, role, now(), salt, digest, norm_clearance),
+        )
         self.db.commit()
-        self.audit(actor, "user.add", "user", username, {"role": role})
+        self.audit(actor, "user.add", "user", username, {"role": role, "clearance": norm_clearance})
 
     def authenticate(self, username, password, session_hours=8):
         from datetime import timedelta
@@ -170,18 +207,27 @@ class AstraStore:
             raise PermissionError("session is invalid or expired")
         return session["username"]
 
-    def create_case(self, actor, title, scope):
+    def create_case(self, actor, title, scope, classification="UNCLASSIFIED"):
         self._require_role(actor, {"investigator", "digital-forensics-officer", "intelligence-analyst", "system-administrator"})
+        norm_label = str(classification).upper()
+        if norm_label not in CLASSIFICATION_LEVELS:
+            raise ValueError(f"unknown classification label: {classification}")
+        self._require_clearance(actor, norm_label)
         case_id = "CASE-" + secrets.token_hex(6).upper()
-        self.db.execute("INSERT INTO cases VALUES (?, ?, ?, 'open', ?, ?)", (case_id, title, scope, actor, now()))
+        self.db.execute(
+            "INSERT INTO cases (case_id, title, scope, status, created_by, created_at, classification) VALUES (?, ?, ?, 'open', ?, ?, ?)",
+            (case_id, title, scope, actor, now(), norm_label),
+        )
         self.db.commit()
-        self.audit(actor, "case.create", "case", case_id, {"title": title, "scope": scope})
+        self.audit(actor, "case.create", "case", case_id, {"title": title, "scope": scope, "classification": norm_label})
         return case_id
 
     def add_evidence(self, actor, case_id, source_path):
         self._require_role(actor, {"digital-forensics-officer", "system-administrator"})
-        if not self.db.execute("SELECT 1 FROM cases WHERE case_id=?", (case_id,)).fetchone():
+        case_row = self.db.execute("SELECT classification FROM cases WHERE case_id=?", (case_id,)).fetchone()
+        if not case_row:
             raise ValueError("unknown case")
+        self._require_clearance(actor, case_row["classification"] or "UNCLASSIFIED")
         source = Path(source_path)
         if not source.is_file():
             raise ValueError("evidence source is not a file")
@@ -211,6 +257,7 @@ class AstraStore:
         case = self.db.execute("SELECT * FROM cases WHERE case_id=?", (case_id,)).fetchone()
         if not case:
             raise ValueError("unknown case")
+        self._require_clearance(actor, case["classification"] or "UNCLASSIFIED")
         evidence = [dict(row) for row in self.db.execute("SELECT * FROM evidence WHERE case_id=? ORDER BY added_at", (case_id,))]
         report = {
             "report_type": "ASTRA case report",
@@ -282,6 +329,54 @@ class AstraStore:
         self.db.commit()
         self.audit(actor, "geo.import", "geo", str(source_path), {"records": imported})
         return imported
+
+    def record_collection(self, actor, sources, records, collected_at=None):
+        """Persist a hashed source snapshot and map-ready position records.
+
+        Feed data remains unverified unless an operator independently verifies
+        it.  The hash and audit entry make subsequent collection review and
+        export possible; they do not make an upstream feed authoritative.
+        """
+        self._require_role(actor, {"intelligence-analyst", "geospatial-analyst", "investigator", "system-administrator"})
+        if not isinstance(sources, list) or not isinstance(records, list):
+            raise ValueError("sources and records must be lists")
+        captured = collected_at or now()
+        payload = {"sources": sources, "records": records, "collected_at": captured}
+        serialized = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        digest = hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+        collection_id = "COL-" + secrets.token_hex(6).upper()
+        self.db.execute("""INSERT INTO collections
+            (collection_id, source_json, collected_at, record_count, payload_sha256, payload_json, collected_by, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (collection_id, json.dumps(sources, sort_keys=True), captured, len(records), digest, serialized, actor, now()))
+        mapped = 0
+        for record in records:
+            latitude, longitude = record.get("latitude"), record.get("longitude")
+            if not isinstance(latitude, (int, float)) or not isinstance(longitude, (int, float)):
+                continue
+            if not -90 <= latitude <= 90 or not -180 <= longitude <= 180:
+                continue
+            kind = str(record.get("kind", "observation"))
+            label = record.get("callsign") or record.get("name") or record.get("icao24") or record.get("mmsi") or "unidentified"
+            record_id = "GEO-" + secrets.token_hex(6).upper()
+            self.db.execute("INSERT INTO geo_records VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (record_id, latitude, longitude, kind, f"{kind}: {label} (collection {collection_id})",
+                 "ASTRA collection " + collection_id, captured, "unassessed", "unverified", now()))
+            mapped += 1
+        self.db.commit()
+        self.audit(actor, "collection.record", "collection", collection_id,
+                   {"payload_sha256": digest, "records": len(records), "mapped_geo_records": mapped})
+        return collection_id, digest, mapped
+
+    def export_collection(self, actor, collection_id):
+        self._require_role(actor, ROLES)
+        record = self.db.execute("SELECT * FROM collections WHERE collection_id=?", (collection_id,)).fetchone()
+        if not record:
+            raise ValueError("unknown collection")
+        actual = hashlib.sha256(record["payload_json"].encode("utf-8")).hexdigest()
+        verified = secrets.compare_digest(actual, record["payload_sha256"])
+        self.audit(actor, "collection.export", "collection", collection_id, {"verified": verified})
+        return json.loads(record["payload_json"]), verified
 
     def create_incident(self, actor, title, category, severity, source, latitude=None, longitude=None):
         self._require_role(actor, {"emergency-operations-officer", "system-administrator"})

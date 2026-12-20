@@ -34,7 +34,9 @@ jobs:
             tests/unit/test_astra_api.py \
             tests/unit/test_adapters_and_ctl.py \
             tests/unit/test_command_sentinel_dashboard.py \
-            tests/unit/test_astra_shield.py; do
+            tests/unit/test_astra_shield.py \
+            tests/unit/test_astra_attest.py \
+            tests/unit/test_compliance_and_mac.py; do
             echo "=== ${test_file} ==="
             python3 "${test_file}"
           done
@@ -47,12 +49,16 @@ jobs:
             build/live-build/config/hooks/normal/*.hook.chroot \
             build/live-build/config/archives/*.list.* \
             build/live-build/config/package-lists/*.list.chroot \
-            runtime/bin/astra-*
+            runtime/bin/astra-* \
+            tools/secure_boot/*.sh \
+            tools/bootstrap_gov_stack.sh
           chmod +x \
             build/build_iso.sh \
             build/live-build/auto/config \
             build/live-build/config/hooks/normal/*.hook.chroot \
-            runtime/bin/astra-*
+            runtime/bin/astra-* \
+            tools/secure_boot/*.sh \
+            tools/bootstrap_gov_stack.sh
 
       - name: Build ASTRA OS ISO inside native debian:bookworm container
         run: |
@@ -108,6 +114,30 @@ jobs:
           ls -lh build_out/astra-os-amd64.hybrid.iso build_out/astra-os-amd64.hybrid.iso.sha256
           (cd build_out && sha256sum -c astra-os-amd64.hybrid.iso.sha256)
 
+      - name: Generate SBOM and build attestation metadata
+        run: |
+          python3 tools/generate_sbom.py
+          python3 applications/astra-attest/astra_attest.py collect --output build_out/build-host-attestation.json
+
+      - name: Install QEMU, OVMF, and swtpm for ISO boot verification
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf swtpm
+
+      - name: Verify hybrid ISO boot in QEMU (BIOS & UEFI+swtpm)
+        run: |
+          ASTRA_QEMU_MODE=bios ASTRA_QEMU_TIMEOUT=90 ASTRA_QEMU_LOG=build_out/qemu_bios_boot.log \
+            bash tools/secure_boot/qemu_secure_boot_test.sh build_out/astra-os-amd64.hybrid.iso
+          ASTRA_QEMU_MODE=uefi ASTRA_QEMU_TIMEOUT=90 ASTRA_QEMU_LOG=build_out/qemu_uefi_boot.log \
+            bash tools/secure_boot/qemu_secure_boot_test.sh build_out/astra-os-amd64.hybrid.iso
+
+      - name: Verify Secure Boot tooling end-to-end (ephemeral CI keys, never uploaded)
+        run: |
+          sudo apt-get install -y --no-install-recommends sbsigntool efitools openssl
+          SB_TMP="$(mktemp -d)"
+          trap 'rm -rf "${SB_TMP}"' EXIT
+          bash tools/secure_boot/generate_keys.sh "${SB_TMP}/keys"
+          test -f "${SB_TMP}/keys/PK.auth" && test -f "${SB_TMP}/keys/KEK.auth" && test -f "${SB_TMP}/keys/db.auth"
+          echo "PASS: Generated and signed PK/KEK/db UEFI payloads with ephemeral CI keys."
+
       - name: Upload ASTRA OS ISO artifact
         uses: actions/upload-artifact@v4
         with:
@@ -115,5 +145,9 @@ jobs:
           path: |
             build_out/astra-os-amd64.hybrid.iso
             build_out/astra-os-amd64.hybrid.iso.sha256
+            build_out/astra-source.sbom.json
+            build_out/build-host-attestation.json
+            build_out/qemu_bios_boot.log
+            build_out/qemu_uefi_boot.log
           if-no-files-found: error
           retention-days: 14

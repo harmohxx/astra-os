@@ -7,6 +7,19 @@ clamav
 rkhunter
 aide
 usbguard
+suricata/bookworm-backports
+yara
+apparmor-profiles
+apparmor-profiles-extra
+debsums
+unattended-upgrades
+needrestart
+fwupd
+tpm2-tools
+tpm2-abrmd
+sbsigntool
+efitools
+mokutil
 
 # Privacy & encrypted storage
 keepassxc

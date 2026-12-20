@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=ASTRA Attestation
+Comment=Inspect UEFI Secure Boot, TPM 2.0 PCR measurements, and integrity baseline
+Exec=astra-attest status
+Terminal=true
+Type=Application
+Categories=System;Security;

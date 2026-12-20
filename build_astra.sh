@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # ASTRA OS Kernel Build & Package Script
-# Military-Grade Defense Platform
+# Hardened Experimental Linux Platform
 #
 
 set -euo pipefail
@@ -12,7 +12,7 @@ OUTPUT_DIR="${SCRIPT_DIR}/build_out"
 
 echo "=========================================================="
 echo "          ASTRA OS - KERNEL BUILD PIPELINE                "
-echo "        High-Assurance Military-Grade System              "
+echo "       Hardened Experimental Linux Platform               "
 echo "=========================================================="
 
 if [ ! -d "${KERNEL_SRC}" ]; then
@@ -23,7 +23,7 @@ fi
 mkdir -p "${OUTPUT_DIR}"
 cd "${KERNEL_SRC}"
 
-echo "[+] Step 1: Loading ASTRA OS Military Configuration (astra_defconfig)..."
+echo "[+] Step 1: Loading ASTRA OS Kernel Configuration (astra_defconfig)..."
 make astra_defconfig
 
 echo "[+] Step 2: Compiling ASTRA OS Kernel (bzImage)..."

@@ -1,15 +1,21 @@
 #!/bin/sh
 set -eu
 
-install -d -m 0755 /opt/astra/apps /opt/astra/command /opt/astra/sentinel /opt/astra/ai /opt/astra/connect /opt/astra/eye /opt/astra/assets
+install -d -m 0755 /opt/astra/apps /opt/astra/command /opt/astra/sentinel /opt/astra/ai /opt/astra/connect /opt/astra/eye /opt/astra/attest /opt/astra/assets
 install -m 0755 /opt/astra-src/applications/astra-command/astra_command.py /opt/astra/command/
 install -m 0755 /opt/astra-src/applications/astra-command/astra_dashboard.py /opt/astra/command/
 install -m 0755 /opt/astra-src/applications/astra-sentinel/sentinel_status.py /opt/astra/sentinel/
 install -m 0755 /opt/astra-src/applications/astra-sentinel/astra_shield.py /opt/astra/sentinel/
+install -m 0755 /opt/astra-src/applications/astra-sentinel/astra_compliance.py /opt/astra/sentinel/
+install -m 0755 /opt/astra-src/applications/astra-attest/astra_attest.py /opt/astra/attest/
 install -m 0755 /opt/astra-src/applications/astra-ai/astra_ai.py /opt/astra/ai/
 install -m 0755 /opt/astra-src/applications/astra-connect/astra_connect.py /opt/astra/connect/
 install -m 0755 /opt/astra-src/applications/astra-eye/astra_eye.py /opt/astra/eye/
 install -m 0755 /opt/astra-src/astra_ctl.py /opt/astra/astra_ctl.py
+if [ -f /opt/astra-src/runtime/env.template ]; then
+  install -d -m 0755 /etc/astra
+  install -m 0644 /opt/astra-src/runtime/env.template /etc/astra/astra.env.template
+fi
 install -m 0644 /opt/astra-src/assets/nasa_blue_marble_2048.jpg /opt/astra/assets/
 if [ -f /opt/astra-src/assets/astra_logo.jpg ]; then
   install -m 0644 /opt/astra-src/assets/astra_logo.jpg /opt/astra/assets/
@@ -21,11 +27,15 @@ for launcher in \
   /opt/astra-src/runtime/bin/astra-ctl \
   /opt/astra-src/runtime/bin/astra-dashboard \
   /opt/astra-src/runtime/bin/astra-shield \
+  /opt/astra-src/runtime/bin/astra-attest \
+  /opt/astra-src/runtime/bin/astra-compliance \
   /opt/astra-src/runtime/bin/astra-eye \
   /opt/astra-src/runtime/bin/astra-command \
   /opt/astra-src/runtime/bin/astra-sentinel \
   /opt/astra-src/runtime/bin/astra-connect \
-  /opt/astra-src/runtime/bin/astra-godseye; do
+  /opt/astra-src/runtime/bin/astra-godseye \
+  /opt/astra-src/runtime/bin/astra-domain-awareness \
+  /opt/astra-src/runtime/bin/astra-services-ctl; do
   install -m 0755 "$launcher" /usr/local/bin/
 done
 for desktop_file in /opt/astra-src/apps/desktop/*.desktop; do

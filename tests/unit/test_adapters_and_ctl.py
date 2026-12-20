@@ -140,6 +140,17 @@ class TestFeedAdaptersAndCtl(unittest.TestCase):
         finally:
             tf_path.unlink(missing_ok=True)
 
+    def test_domain_awareness_normalizes_ais_and_preserves_zero_coordinates(self):
+        import domain_awareness
+        sample = {"ships": [{"MMSI": "123456789", "NAME": "TEST VESSEL", "LAT": 0, "LON": 0, "sog": 0}]}
+        with patch.object(domain_awareness, "fetch_json", return_value=sample), \
+             patch.object(domain_awareness, "require_target") as allowed:
+            records = domain_awareness.ship_records("https://ais.example.test/v1/ships", "test-token")
+        allowed.assert_called_once_with("https://ais.example.test/v1/ships")
+        self.assertEqual(records[0]["mmsi"], "123456789")
+        self.assertEqual(records[0]["latitude"], 0)
+        self.assertEqual(records[0]["longitude"], 0)
+
 
 if __name__ == "__main__":
     unittest.main()

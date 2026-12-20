@@ -1,0 +1,9 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=ASTRA Domain Awareness
+Comment=Public ADS-B aircraft and authorized AIS ship monitoring
+Exec=astra-domain-awareness
+Icon=network-workgroup
+Terminal=true
+Categories=ASTRA;Intelligence;Network;

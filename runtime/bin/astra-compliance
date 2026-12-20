@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+export ASTRA_ROOT=/opt/astra
+exec python3 /opt/astra/sentinel/astra_compliance.py "$@"

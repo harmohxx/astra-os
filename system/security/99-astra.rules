@@ -18,6 +18,8 @@
 # SSH and firewall configuration changes
 -w /etc/ssh/sshd_config -p wa -k astra_ssh
 -w /etc/nftables.conf -p wa -k astra_firewall
+-w /etc/systemd/system/ -p wa -k astra_services
+-w /usr/lib/systemd/system/ -p wa -k astra_services
 
 # Kernel module loading and sysctl hardening changes
 -w /sbin/insmod -p x -k astra_kmods
@@ -28,6 +30,13 @@
 # ASTRA evidence store and configuration
 -w /etc/astra/ -p wa -k astra_config
 -w /var/lib/astra/ -p wa -k astra_store
+
+# Privilege and executable changes.  These provide investigation evidence; they
+# do not block the action and must be reviewed for local audit-volume limits.
+-w /usr/bin/sudo -p x -k astra_priv_esc
+-w /usr/bin/su -p x -k astra_priv_esc
+-w /usr/bin/passwd -p x -k astra_identity
+-a always,exit -F arch=b64 -S chmod,fchmod,fchmodat -F auid>=1000 -F auid!=unset -k astra_permissions
 
 # Time changes (tampering indicator)
 -a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k astra_time

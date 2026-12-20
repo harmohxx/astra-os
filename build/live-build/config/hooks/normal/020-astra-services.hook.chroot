@@ -5,6 +5,11 @@ groupadd --system astra
 useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin --gid astra astra
 install -d -m 0755 -o root -g astra /usr/lib/astra
 install -m 0644 -o root -g astra /opt/astra-src/applications/astra-services/astra_services.py /usr/lib/astra/astra_services.py
+install -m 0755 -o root -g astra /opt/astra-src/applications/astra-services/astra_ctl.py /usr/lib/astra/astra_ctl.py
 install -m 0750 -o root -g astra /opt/astra-src/applications/astra-services/astra_api.py /usr/lib/astra/astra_api.py
 install -m 0644 -o root -g root /opt/astra-src/system/services/astra-services.service /etc/systemd/system/astra-services.service
 systemctl enable astra-services.service
+if [ -f /opt/astra-src/system/services/astra-attest.service ]; then
+  install -m 0644 -o root -g root /opt/astra-src/system/services/astra-attest.service /etc/systemd/system/astra-attest.service
+  systemctl enable astra-attest.service || true
+fi

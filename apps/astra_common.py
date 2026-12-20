@@ -32,11 +32,28 @@ def require_target(value):
         raise SystemExit("Target is outside ASTRA_AUTHORIZED_SCOPE.")
 
 
-def executable(env_name, default):
+def find_binary(env_name, default):
+    """Locate a binary via env override, PATH, or ASTRA's portable runtime/tools directory."""
     command = os.getenv(env_name, default)
-    if shutil.which(command) is None:
-        raise SystemExit(f"Install '{default}' or set {env_name} to its executable path.")
-    return command
+    found = shutil.which(command)
+    if found:
+        return found
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    tools_dir = os.path.join(repo_root, "runtime", "tools")
+    candidates = [os.path.join(tools_dir, command)]
+    if os.name == "nt" and not command.lower().endswith(".exe"):
+        candidates.append(os.path.join(tools_dir, command + ".exe"))
+    for candidate in candidates:
+        if os.path.isfile(candidate):
+            return candidate
+    return None
+
+
+def executable(env_name, default):
+    found = find_binary(env_name, default)
+    if found is None:
+        raise SystemExit(f"Install '{default}', place it in runtime/tools/, or set {env_name}.")
+    return found
 
 
 def run(command):

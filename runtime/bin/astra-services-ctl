@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+export ASTRA_SERVICES_DIR=/usr/lib/astra
+if [ -z "${ASTRA_STATE_DIR:-}" ]; then
+  if [ -d /var/lib/astra ] && [ -w /var/lib/astra ]; then
+    ASTRA_STATE_DIR=/var/lib/astra
+  else
+    ASTRA_STATE_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/astra"
+  fi
+fi
+exec python3 /usr/lib/astra/astra_ctl.py --state-dir "$ASTRA_STATE_DIR" "$@"

@@ -18,7 +18,9 @@ jobs:
             tests/unit/test_astra_api.py \
             tests/unit/test_adapters_and_ctl.py \
             tests/unit/test_command_sentinel_dashboard.py \
-            tests/unit/test_astra_shield.py; do
+            tests/unit/test_astra_shield.py \
+            tests/unit/test_astra_attest.py \
+            tests/unit/test_compliance_and_mac.py; do
             echo "=== ${test_file} ==="
             python3 "${test_file}"
           done

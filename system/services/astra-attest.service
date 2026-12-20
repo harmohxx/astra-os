@@ -1,0 +1,19 @@
+[Unit]
+Description=ASTRA OS Boot Integrity & TPM 2.0 Attestation Check
+After=local-fs.target
+ConditionPathExists=/opt/astra/attest/astra_attest.py
+
+[Service]
+Type=oneshot
+StateDirectory=astra/attestation
+StateDirectoryMode=0750
+ExecStart=/usr/bin/python3 /opt/astra/attest/astra_attest.py collect --output /var/lib/astra/attestation/boot-latest.json
+ExecStartPost=/bin/sh -c 'if [ -f /etc/astra/attestation-baseline.json ]; then /usr/bin/python3 /opt/astra/attest/astra_attest.py verify-baseline --baseline /etc/astra/attestation-baseline.json > /var/lib/astra/attestation/verify-latest.json; fi'
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/astra/attestation
+
+[Install]
+WantedBy=multi-user.target
