@@ -169,22 +169,24 @@ def detect_tpm(pcrs=DEFAULT_PCRS, tpm_devices=("/dev/tpmrm0", "/dev/tpm0")):
 def default_measured_paths():
     """Return critical security/boot/runtime files to hash for drift detection."""
     repo_root = Path(__file__).resolve().parents[2]
-    candidates = [
-        "/etc/astra/build-info",
-        "/etc/astra/security/nftables.conf",
-        "/etc/astra/security/99-astra-hardening.conf",
-        "/etc/astra/security/99-astra.rules",
-        "/etc/nftables.conf",
-        "/etc/sysctl.d/99-astra-hardening.conf",
-        "/etc/audit/rules.d/99-astra.rules",
-        "/opt/astra/astra_ctl.py",
-        "/opt/astra/attest/astra_attest.py",
-        "/usr/lib/astra/astra_services.py",
-        "/usr/lib/astra/astra_api.py",
-    ]
-    found = [Path(p) for p in candidates if os.path.isfile(p)]
-    if found:
-        return found
+    is_installed_astra = os.path.isfile("/etc/astra/build-info") or os.path.isfile("/opt/astra/astra_ctl.py")
+    if is_installed_astra:
+        candidates = [
+            "/etc/astra/build-info",
+            "/etc/astra/security/nftables.conf",
+            "/etc/astra/security/99-astra-hardening.conf",
+            "/etc/astra/security/99-astra.rules",
+            "/etc/nftables.conf",
+            "/etc/sysctl.d/99-astra-hardening.conf",
+            "/etc/audit/rules.d/99-astra.rules",
+            "/opt/astra/astra_ctl.py",
+            "/opt/astra/attest/astra_attest.py",
+            "/usr/lib/astra/astra_services.py",
+            "/usr/lib/astra/astra_api.py",
+        ]
+        found = [Path(p) for p in candidates if os.path.isfile(p)]
+        if found:
+            return found
 
     # Fallback to repository source files during development / CI checks
     repo_candidates = [

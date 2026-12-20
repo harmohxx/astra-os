@@ -25,13 +25,16 @@ def _utc_now():
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
-def _find_security_file(runtime_path, repo_rel):
-    p = Path(runtime_path)
-    if p.is_file():
-        return p
-    alt = ROOT / repo_rel
-    if alt.is_file():
-        return alt
+def _find_security_file(runtime_path, repo_rel, astra_path=None):
+    """Prefer ASTRA-managed policy files over stock host OS files (e.g. Ubuntu /etc/nftables.conf)."""
+    candidates = []
+    if astra_path:
+        candidates.append(Path(astra_path))
+    candidates.append(ROOT / repo_rel)
+    candidates.append(Path(runtime_path))
+    for candidate in candidates:
+        if candidate.is_file():
+            return candidate
     return None
 
 
@@ -68,7 +71,11 @@ def run_assessment():
         })
 
     # 1. Default-deny inbound firewall policy (nftables)
-    nft = _find_security_file("/etc/nftables.conf", "system/security/nftables.conf")
+    nft = _find_security_file(
+        "/etc/nftables.conf",
+        "system/security/nftables.conf",
+        astra_path="/etc/astra/security/nftables.conf",
+    )
     if nft:
         text = nft.read_text(encoding="utf-8", errors="replace")
         has_drop = "policy drop" in text
@@ -79,7 +86,11 @@ def run_assessment():
             "FAIL", "nftables.conf not found")
 
     # 2. Kernel sysctl hardening
-    sysctl = _find_security_file("/etc/sysctl.d/99-astra-hardening.conf", "system/security/99-astra-hardening.conf")
+    sysctl = _find_security_file(
+        "/etc/sysctl.d/99-astra-hardening.conf",
+        "system/security/99-astra-hardening.conf",
+        astra_path="/etc/astra/security/99-astra-hardening.conf",
+    )
     if sysctl:
         ok, missing = _check_sysctl(sysctl.read_text(encoding="utf-8", errors="replace"))
         add("CM-6 / CIS-1.5", "NIST 800-53 / CIS", "Kernel & network sysctl hardening baseline",
@@ -89,7 +100,11 @@ def run_assessment():
             "FAIL", "99-astra-hardening.conf not found")
 
     # 3. Auditd rules
-    audit_rules = _find_security_file("/etc/audit/rules.d/99-astra.rules", "system/security/99-astra.rules")
+    audit_rules = _find_security_file(
+        "/etc/audit/rules.d/99-astra.rules",
+        "system/security/99-astra.rules",
+        astra_path="/etc/astra/security/99-astra.rules",
+    )
     if audit_rules:
         text = audit_rules.read_text(encoding="utf-8", errors="replace")
         rule_count = sum(1 for line in text.splitlines() if line.strip() and not line.strip().startswith("#"))

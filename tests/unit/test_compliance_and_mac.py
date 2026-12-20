@@ -57,6 +57,19 @@ class TestComplianceAndMAC(unittest.TestCase):
         # Baseline repo security checks should not fail
         self.assertEqual(report["summary"].get("FAIL", 0), 0, report["checks"])
 
+    def test_compliance_prefers_astra_policy_over_stock_host_file(self):
+        comp = load_module("astra_compliance_pref", COMPLIANCE_PATH)
+        with tempfile.TemporaryDirectory() as tmp:
+            stock = Path(tmp) / "stock_nftables.conf"
+            stock.write_text("policy accept;\n", encoding="utf-8")
+            astra = Path(tmp) / "astra_nftables.conf"
+            astra.write_text("policy drop;\n", encoding="utf-8")
+
+            chosen = comp._find_security_file(str(stock), "system/security/nftables.conf", astra_path=str(astra))
+            self.assertEqual(chosen, astra)
+            chosen_repo = comp._find_security_file(str(stock), "system/security/nftables.conf")
+            self.assertEqual(chosen_repo, ROOT / "system" / "security" / "nftables.conf")
+
     def test_env_template_has_no_embedded_secrets_and_monitor_doctor_runs(self):
         env_template = ROOT / "runtime" / "env.template"
         self.assertTrue(env_template.is_file())
