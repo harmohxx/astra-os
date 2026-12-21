@@ -18,15 +18,28 @@ if [ -d "isolinux" ] && [ -d "astra-branding" ]; then
   rm -rf "astra-branding"
 fi
 
-# Rebrand GRUB (UEFI) boot menu labels
-if [ -f "boot/grub/grub.cfg" ]; then
+# Rebrand GRUB (UEFI) boot menu labels and auto-boot after 3 seconds
+if [ -d "boot/grub" ] && [ -f "boot/grub/grub.cfg" ]; then
   sed -i 's/Live system (amd64 fail-safe mode)/ASTRA OS (amd64 safe mode)/g' "boot/grub/grub.cfg"
   sed -i 's/Live system (amd64)/ASTRA OS (amd64)/g' "boot/grub/grub.cfg"
+  if grep -q '^set timeout=' "boot/grub/grub.cfg"; then
+    sed -i 's/^set timeout=.*/set timeout=3/' "boot/grub/grub.cfg"
+  else
+    sed -i '1i set timeout=3' "boot/grub/grub.cfg"
+  fi
 fi
 
-# Rebrand ISOLINUX (BIOS) boot menu labels and title
+# Rebrand ISOLINUX (BIOS) boot menu labels, title, and auto-boot after 3 seconds
 if [ -f "isolinux/menu.cfg" ]; then
   sed -i 's/^menu title Boot menu.*/menu title ASTRA OS Boot Menu/' "isolinux/menu.cfg"
+  if grep -q '^timeout ' "isolinux/menu.cfg"; then
+    sed -i 's/^timeout .*/timeout 30/' "isolinux/menu.cfg"
+  else
+    printf '\ntimeout 30\n' >> "isolinux/menu.cfg"
+  fi
+fi
+if [ -f "isolinux/isolinux.cfg" ] && grep -q '^timeout ' "isolinux/isolinux.cfg"; then
+  sed -i 's/^timeout .*/timeout 30/' "isolinux/isolinux.cfg"
 fi
 if [ -f "isolinux/live.cfg" ]; then
   sed -i 's/Live system (amd64 fail-safe mode)/ASTRA OS (amd64 safe mode)/g' "isolinux/live.cfg"

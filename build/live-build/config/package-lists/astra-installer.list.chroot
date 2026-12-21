@@ -1,11 +1,15 @@
 # Graphical live system installer (Debian Bookworm Calamares)
+# Configured for a Parrot-style install workflow: LUKS disk encryption,
+# swap/filesystem choices, live hardware firmware, and disk utilities.
 # Note: grub-pc and grub-efi-amd64 conflict with each other, so only the
 # non-conflicting *-bin packages and shared bootloader/disk tools are installed
 # here. calamares-settings-debian selects grub-pc (BIOS) or grub-efi-amd64
 # (UEFI) dynamically at install time based on the firmware boot mode.
 calamares
 calamares-settings-debian
+qml-module-qtquick2
 rsync
+squashfs-tools
 dosfstools
 e2fsprogs
 btrfs-progs
@@ -13,9 +17,35 @@ xfsprogs
 ntfs-3g
 udisks2
 parted
+gparted
+lvm2
+cryptsetup-initramfs
+keyutils
+policykit-1-gnome
+locales
+console-setup
+keyboard-configuration
 grub-common
 grub2-common
 grub-pc-bin
 grub-efi-amd64-bin
+grub-efi-amd64-signed
+shim-signed
 efibootmgr
 os-prober
+
+# Windows / external drive interoperability
+exfatprogs
+cifs-utils
+fuse3
+
+# Real-world hardware firmware & CPU microcode (enabled via non-free-firmware)
+firmware-linux
+firmware-iwlwifi
+firmware-realtek
+firmware-atheros
+firmware-brcm80211
+firmware-sof-signed
+firmware-misc-nonfree
+intel-microcode
+amd64-microcode

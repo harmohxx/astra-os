@@ -2,6 +2,7 @@
 Name=ASTRA Compliance
 Comment=Run automated security baseline self-assessment (CIS / NIST SP 800-53 mapping)
 Exec=astra-compliance
+Icon=/usr/share/pixmaps/astra-os.png
 Terminal=true
 Type=Application
 Categories=System;Security;

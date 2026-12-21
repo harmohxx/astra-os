@@ -2,6 +2,9 @@
 systemd
 systemd-sysv
 sudo
+plymouth
+plymouth-themes
+zstd
 network-manager
 ca-certificates
 curl
@@ -13,6 +16,8 @@ usbutils
 pciutils
 gvfs
 gvfs-backends
+gvfs-fuse
+mtp-tools
 
 # Security foundation
 nftables
@@ -21,6 +26,7 @@ apparmor-utils
 auditd
 gnupg
 cryptsetup
+timeshift
 
 # Windows-familiar XFCE desktop & everyday apps
 xfce4
@@ -28,9 +34,17 @@ xfce4-whiskermenu-plugin
 xfce4-taskmanager
 xfce4-screenshooter
 xfce4-terminal
+xfce4-pulseaudio-plugin
+xfce4-power-manager
+xfce4-notifyd
+xfce4-clipman-plugin
+xdg-user-dirs
+xdg-desktop-portal
+xdg-desktop-portal-gtk
 thunar
 thunar-archive-plugin
 file-roller
+gnome-disk-utility
 lightdm
 lightdm-gtk-greeter
 network-manager-gnome
@@ -38,8 +52,17 @@ pipewire
 pipewire-pulse
 wireplumber
 pavucontrol
+bluez
 blueman
+cups
+system-config-printer
 firefox-esr
+libreoffice-writer
+libreoffice-calc
+libreoffice-impress
+libreoffice-gtk3
+evince
+vlc
 mousepad
 ristretto
 xdg-utils
@@ -48,6 +71,7 @@ zip
 p7zip-full
 fonts-dejavu
 fonts-liberation
+fonts-noto-core
 fonts-noto-color-emoji
 htop
 btop

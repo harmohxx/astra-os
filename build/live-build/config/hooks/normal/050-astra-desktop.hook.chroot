@@ -115,7 +115,44 @@ install -d -m 0755 /etc/default/grub.d
 cat >/etc/default/grub.d/99-astra.cfg <<'EOF'
 GRUB_DISTRIBUTOR="ASTRA OS"
 GRUB_BACKGROUND="/usr/share/backgrounds/astra/grub-background.png"
+GRUB_DISABLE_OS_PROBER=false
+GRUB_TIMEOUT=5
+GRUB_CMDLINE_LINUX_DEFAULT="quiet splash loglevel=3 systemd.show_status=false udev.log_level=3 vt.global_cursor_default=0"
 EOF
+
+# Fast initramfs compression (speeds up Calamares install rebuilds and boot)
+install -d -m 0755 /etc/initramfs-tools/conf.d
+cat >/etc/initramfs-tools/conf.d/99-astra-compression.conf <<'EOF'
+COMPRESS=zstd
+COMPRESSLEVEL=3
+EOF
+
+# Prevent offline boot stalls waiting for network during USB install / desktop boot
+if [ -f /lib/systemd/system/NetworkManager-wait-online.service ]; then
+  systemctl disable NetworkManager-wait-online.service || true
+fi
+
+# Graphical Plymouth boot splash (hides scrolling boot text on USB and installed OS)
+if [ -d /usr/share/plymouth/themes/spinner ] && command -v plymouth-set-default-theme >/dev/null 2>&1; then
+  rm -rf /usr/share/plymouth/themes/astra
+  cp -a /usr/share/plymouth/themes/spinner /usr/share/plymouth/themes/astra
+  if [ -f /usr/share/plymouth/themes/astra/spinner.plymouth ]; then
+    mv /usr/share/plymouth/themes/astra/spinner.plymouth /usr/share/plymouth/themes/astra/astra.plymouth
+    sed -i 's/^Name=.*/Name=ASTRA OS/' /usr/share/plymouth/themes/astra/astra.plymouth
+    sed -i 's/^Description=.*/Description=ASTRA OS Boot Splash/' /usr/share/plymouth/themes/astra/astra.plymouth
+    sed -i 's|^ImageDir=.*|ImageDir=/usr/share/plymouth/themes/astra|' /usr/share/plymouth/themes/astra/astra.plymouth
+  fi
+  if [ -f /opt/astra/assets/branding/astra-icon-256.png ]; then
+    install -m 0644 /opt/astra/assets/branding/astra-icon-256.png /usr/share/plymouth/themes/astra/watermark.png
+  fi
+  install -d -m 0755 /etc/plymouth
+  cat >/etc/plymouth/plymouthd.conf <<'EOF'
+[Daemon]
+Theme=astra
+ShowDelay=0
+EOF
+  plymouth-set-default-theme -R astra || plymouth-set-default-theme astra || true
+fi
 
 # LightDM login screen branding
 if [ -d /etc/lightdm ]; then

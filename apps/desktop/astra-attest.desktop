@@ -2,6 +2,7 @@
 Name=ASTRA Attestation
 Comment=Inspect UEFI Secure Boot, TPM 2.0 PCR measurements, and integrity baseline
 Exec=astra-attest status
+Icon=/usr/share/pixmaps/astra-os.png
 Terminal=true
 Type=Application
 Categories=System;Security;

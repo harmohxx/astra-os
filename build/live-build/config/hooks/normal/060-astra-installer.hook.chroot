@@ -14,6 +14,159 @@ if [ -f "$DESKTOP_FILE" ]; then
   fi
 fi
 
+# Configure Parrot-style Calamares module settings (only override specific
+# safe keys where Debian's default module configs exist so we preserve the
+# package's module sequence and schema).
+CAL_MOD_DIR="/etc/calamares/modules"
+if [ -d "$CAL_MOD_DIR" ]; then
+  # Welcome: never require internet or show Debian external URL buttons
+  if [ -f "${CAL_MOD_DIR}/welcome.conf" ]; then
+    sed -i 's/^\([[:space:]]*showSupportUrl:\).*/\1 false/' "${CAL_MOD_DIR}/welcome.conf"
+    sed -i 's/^\([[:space:]]*showKnownIssuesUrl:\).*/\1 false/' "${CAL_MOD_DIR}/welcome.conf"
+    sed -i 's/^\([[:space:]]*showReleaseNotesUrl:\).*/\1 false/' "${CAL_MOD_DIR}/welcome.conf"
+    sed -i 's/^\([[:space:]]*showDonateUrl:\).*/\1 false/' "${CAL_MOD_DIR}/welcome.conf"
+    sed -i '/^[[:space:]]*-[[:space:]]*internet[[:space:]]*$/d' "${CAL_MOD_DIR}/welcome.conf"
+  fi
+
+  # Partition: ext4/btrfs/xfs, swap choices, manual partitioning, and LUKS1
+  # (GRUB 2.06 in Bookworm unlocks LUKS1 reliably)
+  cat >"${CAL_MOD_DIR}/partition.conf" <<'EOF'
+efiSystemPartition: "/boot/efi"
+efiSystemPartitionSize: 512M
+userSwapChoices:
+    - none
+    - small
+    - suspend
+    - file
+initialSwapChoice: small
+drawNestedPartitions: true
+alwaysShowPartitionLabels: true
+initialPartitioningChoice: none
+allowManualPartitioning: true
+defaultFileSystemType: "ext4"
+availableFileSystemTypes:
+    - ext4
+    - btrfs
+    - xfs
+enableLuksAutomatedPartitioning: true
+luksGeneration: luks1
+EOF
+
+  # Users: security-first defaults (no autologin by default, sudo enabled,
+  # same password option for root, strong password enforcement)
+  cat >"${CAL_MOD_DIR}/users.conf" <<'EOF'
+defaultGroups:
+    - users
+    - lp
+    - video
+    - network
+    - storage
+    - audio
+    - input
+    - cdrom
+    - dip
+    - plugdev
+    - netdev
+    - sudo
+userShell: /bin/bash
+autologinGroup: autologin
+doAutologin: false
+sudoersGroup: sudo
+setRootPassword: true
+doReusePassword: true
+passwordRequirements:
+    nonempty: true
+    minLength: 6
+allowWeakPasswords: false
+allowWeakPasswordsDefault: false
+EOF
+
+  # Bootloader: enable EFI fallback copy for picky UEFI motherboards while
+  # preserving Debian's required efiBootloaderId ("debian")
+  if [ -f "${CAL_MOD_DIR}/bootloader.conf" ]; then
+    if grep -q '^[[:space:]]*installEFIFallback:' "${CAL_MOD_DIR}/bootloader.conf"; then
+      sed -i 's/^\([[:space:]]*installEFIFallback:\).*/\1 true/' "${CAL_MOD_DIR}/bootloader.conf"
+    else
+      printf '\ninstallEFIFallback: true\n' >>"${CAL_MOD_DIR}/bootloader.conf"
+    fi
+  fi
+
+  # GRUB config: ensure os-prober is enabled so existing Windows Boot Manager
+  # installations are detected in dual-boot setups.
+  if [ -f "${CAL_MOD_DIR}/grubcfg.conf" ]; then
+    if grep -q '^[[:space:]]*GRUB_DISABLE_OS_PROBER:' "${CAL_MOD_DIR}/grubcfg.conf"; then
+      sed -i 's/^\([[:space:]]*GRUB_DISABLE_OS_PROBER:\).*/\1 false/' "${CAL_MOD_DIR}/grubcfg.conf"
+    elif grep -q '^defaults:[[:space:]]*$' "${CAL_MOD_DIR}/grubcfg.conf"; then
+      sed -i '/^defaults:[[:space:]]*$/a\    GRUB_DISABLE_OS_PROBER: false' "${CAL_MOD_DIR}/grubcfg.conf"
+    else
+      cat >>"${CAL_MOD_DIR}/grubcfg.conf" <<'EOF'
+
+defaults:
+    GRUB_DISABLE_OS_PROBER: false
+EOF
+    fi
+    if grep -q '^[[:space:]]*GRUB_TIMEOUT:' "${CAL_MOD_DIR}/grubcfg.conf"; then
+      sed -i 's/^\([[:space:]]*GRUB_TIMEOUT:\).*/\1 5/' "${CAL_MOD_DIR}/grubcfg.conf"
+    elif grep -q '^defaults:[[:space:]]*$' "${CAL_MOD_DIR}/grubcfg.conf"; then
+      sed -i '/^defaults:[[:space:]]*$/a\    GRUB_TIMEOUT: 5' "${CAL_MOD_DIR}/grubcfg.conf"
+    fi
+  fi
+fi
+
+# Live-USB-only autostart: boot straight into the graphical Calamares setup /
+# registration wizard (like Windows / Parrot OS) with zero terminal window or
+# password prompt. Never runs on an installed system (/run/live/medium absent).
+cat >/usr/local/bin/astra-live-installer-autostart <<'EOF'
+#!/bin/sh
+set -eu
+
+# Guard: only launch automatically when booted from live USB/ISO media.
+if [ ! -d /run/live/medium ]; then
+  exit 0
+fi
+
+# Guard: avoid launching duplicate installer windows.
+if pgrep -x calamares >/dev/null 2>&1; then
+  exit 0
+fi
+
+# Give the XFCE session a moment to settle so the installer renders centered.
+sleep 1
+
+# On Debian live media, live-config grants the live user passwordless sudo.
+# Passing DISPLAY/XAUTHORITY launches Calamares immediately with no polkit popup.
+if sudo -n true 2>/dev/null; then
+  exec sudo -n env \
+    DISPLAY="${DISPLAY:-:0}" \
+    XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}" \
+    DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-}" \
+    XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-}" \
+    /usr/bin/calamares
+fi
+
+if [ -x /usr/bin/calamares-install-debian ]; then
+  exec /usr/bin/calamares-install-debian
+fi
+if [ -x /usr/bin/install-debian ]; then
+  exec /usr/bin/install-debian
+fi
+exec pkexec /usr/bin/calamares
+EOF
+chmod 0755 /usr/local/bin/astra-live-installer-autostart
+
+install -d -m 0755 /etc/xdg/autostart
+cat >/etc/xdg/autostart/astra-live-installer.desktop <<'EOF'
+[Desktop Entry]
+Type=Application
+Name=ASTRA OS Setup
+Comment=Launch the ASTRA OS installation and registration wizard on live boot
+Exec=/usr/local/bin/astra-live-installer-autostart
+Icon=/usr/share/pixmaps/astra-os.png
+Terminal=false
+OnlyShowIn=XFCE;
+X-GNOME-Autostart-enabled=true
+EOF
+
 BRAND_DIR="/etc/calamares/branding/debian"
 BRAND_DESC="${BRAND_DIR}/branding.desc"
 if [ -f "$BRAND_DESC" ]; then

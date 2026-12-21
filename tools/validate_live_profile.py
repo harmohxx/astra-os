@@ -40,6 +40,7 @@ REQUIRED_FILES = (
     "tools/secure_boot/qemu_secure_boot_test.sh",
     "tools/bootstrap_gov_stack.sh",
     "docs/SECURE_BOOT_ATTESTATION.md",
+    "docs/INSTALL_ON_WINDOWS_PC.md",
     "build/live-build/auto/config",
     "build/live-build/config/hooks/normal/010-astra-identity.hook.chroot",
     "build/live-build/config/hooks/normal/020-astra-services.hook.chroot",
@@ -59,6 +60,10 @@ REQUIRED_FILES = (
     "build/live-build/config/package-lists/astra-wincompat.list.chroot",
 )
 REQUIRED_PACKAGES = {
+    "sudo",
+    "plymouth",
+    "plymouth-themes",
+    "zstd",
     "xfce4",
     "xfce4-whiskermenu-plugin",
     "xfce4-taskmanager",
@@ -67,8 +72,19 @@ REQUIRED_PACKAGES = {
     "lightdm-gtk-greeter",
     "network-manager-gnome",
     "xfce4-terminal",
+    "xfce4-pulseaudio-plugin",
+    "xfce4-power-manager",
+    "xfce4-notifyd",
+    "xdg-user-dirs",
+    "bluez",
+    "gnome-disk-utility",
     "pipewire",
     "firefox-esr",
+    "libreoffice-writer",
+    "evince",
+    "vlc",
+    "cups",
+    "timeshift",
     "xdg-utils",
     "nftables",
     "apparmor",
@@ -87,10 +103,32 @@ REQUIRED_PACKAGES = {
     "wine",
     "calamares",
     "calamares-settings-debian",
+    "cryptsetup-initramfs",
+    "keyutils",
+    "lvm2",
+    "squashfs-tools",
+    "gparted",
+    "policykit-1-gnome",
+    "locales",
+    "console-setup",
+    "keyboard-configuration",
     "efibootmgr",
     "os-prober",
     "grub-pc-bin",
     "grub-efi-amd64-bin",
+    "grub-efi-amd64-signed",
+    "shim-signed",
+    "exfatprogs",
+    "cifs-utils",
+    "firmware-linux",
+    "firmware-iwlwifi",
+    "firmware-realtek",
+    "firmware-atheros",
+    "firmware-brcm80211",
+    "firmware-sof-signed",
+    "firmware-misc-nonfree",
+    "intel-microcode",
+    "amd64-microcode",
 }
 REQUIRED_LAUNCHERS = (
     "astra-ctl",
@@ -144,6 +182,18 @@ def main():
     for launcher in REQUIRED_LAUNCHERS:
         if f"runtime/bin/{launcher}" not in hook:
             errors.append(f"live-build hook does not install launcher: {launcher}")
+
+    installer_hook = (ROOT / "build/live-build/config/hooks/normal/060-astra-installer.hook.chroot").read_text(encoding="utf-8")
+    if "astra-live-installer-autostart" not in installer_hook or "astra-live-installer.desktop" not in installer_hook:
+        errors.append("installer hook is missing direct live-boot Calamares autostart launcher")
+
+    auto_config = (ROOT / "build/live-build/auto/config").read_text(encoding="utf-8")
+    if "--chroot-squashfs-compression-type zstd" not in auto_config:
+        errors.append("auto/config should use zstd squashfs compression for fast live boot and install")
+
+    desktop_hook = (ROOT / "build/live-build/config/hooks/normal/050-astra-desktop.hook.chroot").read_text(encoding="utf-8")
+    if "COMPRESS=zstd" not in desktop_hook:
+        errors.append("desktop hook should configure fast zstd initramfs compression")
 
     if errors:
         print("FAIL: ASTRA live profile validation")
