@@ -47,6 +47,7 @@ jobs:
             build/build_iso.sh \
             build/live-build/auto/config \
             build/live-build/config/hooks/normal/*.hook.chroot \
+            build/live-build/config/hooks/live/*.hook.binary \
             build/live-build/config/archives/*.list.* \
             build/live-build/config/archives/*.pref.* \
             build/live-build/config/package-lists/*.list.chroot \
@@ -57,6 +58,7 @@ jobs:
             build/build_iso.sh \
             build/live-build/auto/config \
             build/live-build/config/hooks/normal/*.hook.chroot \
+            build/live-build/config/hooks/live/*.hook.binary \
             runtime/bin/astra-* \
             tools/secure_boot/*.sh \
             tools/bootstrap_gov_stack.sh
@@ -119,7 +121,8 @@ jobs:
             build/live-build/binary \
             build/live-build/cache \
             build/live-build/.build \
-            build/live-build/config/includes.chroot/opt/astra-src
+            build/live-build/config/includes.chroot/opt/astra-src \
+            build/live-build/config/includes.binary/astra-branding
           df -h /
 
       - name: Verify ISO output

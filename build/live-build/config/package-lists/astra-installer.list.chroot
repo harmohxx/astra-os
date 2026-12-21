@@ -1,0 +1,21 @@
+# Graphical live system installer (Debian Bookworm Calamares)
+# Note: grub-pc and grub-efi-amd64 conflict with each other, so only the
+# non-conflicting *-bin packages and shared bootloader/disk tools are installed
+# here. calamares-settings-debian selects grub-pc (BIOS) or grub-efi-amd64
+# (UEFI) dynamically at install time based on the firmware boot mode.
+calamares
+calamares-settings-debian
+rsync
+dosfstools
+e2fsprogs
+btrfs-progs
+xfsprogs
+ntfs-3g
+udisks2
+parted
+grub-common
+grub2-common
+grub-pc-bin
+grub-efi-amd64-bin
+efibootmgr
+os-prober

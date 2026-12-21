@@ -1,1 +1,1 @@
-deb http://deb.debian.org/debian bookworm-backports main
+deb http://deb.debian.org/debian bookworm-backports main non-free-firmware

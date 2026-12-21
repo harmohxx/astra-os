@@ -20,6 +20,10 @@ install -m 0644 /opt/astra-src/assets/nasa_blue_marble_2048.jpg /opt/astra/asset
 if [ -f /opt/astra-src/assets/astra_logo.jpg ]; then
   install -m 0644 /opt/astra-src/assets/astra_logo.jpg /opt/astra/assets/
 fi
+if [ -d /opt/astra-src/assets/branding ]; then
+  install -d -m 0755 /opt/astra/assets/branding
+  cp -a /opt/astra-src/assets/branding/* /opt/astra/assets/branding/
+fi
 for app in /opt/astra-src/apps/*.py; do
   install -m 0755 "$app" /opt/astra/apps/
 done

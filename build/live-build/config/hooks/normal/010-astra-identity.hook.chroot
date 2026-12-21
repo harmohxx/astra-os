@@ -5,7 +5,7 @@ cat >/etc/os-release <<'EOF'
 NAME="ASTRA OS"
 ID="astra"
 ID_LIKE="debian"
-PRETTY_NAME="ASTRA OS experimental live environment"
+PRETTY_NAME="ASTRA OS 0.1 (amd64)"
 VERSION="0.1.0-dev"
 VERSION_ID="0.1"
 HOME_URL=""
@@ -13,8 +13,30 @@ SUPPORT_URL=""
 BUG_REPORT_URL=""
 EOF
 
+cat >/etc/lsb-release <<'EOF'
+DISTRIB_ID="ASTRA OS"
+DISTRIB_RELEASE="0.1"
+DISTRIB_CODENAME="bookworm"
+DISTRIB_DESCRIPTION="ASTRA OS 0.1 (amd64)"
+EOF
+
+cat >/etc/issue <<'EOF'
+ASTRA OS 0.1 (\n \l)
+
+EOF
+
+cat >/etc/issue.net <<'EOF'
+ASTRA OS 0.1
+EOF
+
+echo "astra" >/etc/hostname
+
+cat >/etc/motd <<'EOF'
+ASTRA OS 0.1 (amd64)
+EOF
+
 install -d -m 0755 /etc/astra
 cat >/etc/astra/build-info <<'EOF'
-ASTRA OS experimental Debian live-build foundation
+ASTRA OS 0.1 (amd64) experimental live and installer environment
 No security certification or operational data-service connection is implied.
 EOF

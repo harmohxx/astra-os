@@ -1,0 +1,40 @@
+#!/bin/sh
+set -eu
+
+# live-build runs *.hook.binary with CWD set to binary/ (the ISO root tree).
+if [ "${PWD##*/}" != "binary" ]; then
+  echo "ERROR: 090-astra-branding.hook.binary must run inside binary/ (got: ${PWD})" >&2
+  exit 1
+fi
+
+# Replace Debian's default yellow hard-hat splash images with ASTRA OS splashes
+if [ -d "isolinux" ] && [ -d "astra-branding" ]; then
+  if [ -f "astra-branding/splash-640x480.png" ]; then
+    cp -f "astra-branding/splash-640x480.png" "isolinux/splash.png"
+  fi
+  if [ -f "astra-branding/splash-800x600.png" ]; then
+    cp -f "astra-branding/splash-800x600.png" "isolinux/splash800x600.png"
+  fi
+  rm -rf "astra-branding"
+fi
+
+# Rebrand GRUB (UEFI) boot menu labels
+if [ -f "boot/grub/grub.cfg" ]; then
+  sed -i 's/Live system (amd64 fail-safe mode)/ASTRA OS (amd64 safe mode)/g' "boot/grub/grub.cfg"
+  sed -i 's/Live system (amd64)/ASTRA OS (amd64)/g' "boot/grub/grub.cfg"
+fi
+
+# Rebrand ISOLINUX (BIOS) boot menu labels and title
+if [ -f "isolinux/menu.cfg" ]; then
+  sed -i 's/^menu title Boot menu.*/menu title ASTRA OS Boot Menu/' "isolinux/menu.cfg"
+fi
+if [ -f "isolinux/live.cfg" ]; then
+  sed -i 's/Live system (amd64 fail-safe mode)/ASTRA OS (amd64 safe mode)/g' "isolinux/live.cfg"
+  sed -i 's/\^Live system (amd64)/^ASTRA OS (amd64)/g' "isolinux/live.cfg"
+  sed -i 's/Live system (amd64)/ASTRA OS (amd64)/g' "isolinux/live.cfg"
+fi
+
+# Rebrand ISO disk info metadata
+if [ -f ".disk/info" ]; then
+  printf 'ASTRA OS 0.1 - amd64 Live & Installer\n' > ".disk/info"
+fi

@@ -1,0 +1,175 @@
+#!/bin/sh
+set -eu
+
+# Rebrand the Calamares live installer launcher, strings, URLs, images, and
+# slideshow to ASTRA OS while keeping the internal Exec= command, autostart
+# desktop-icon helper, componentName, and efiBootloaderId ("debian") intact so
+# UEFI GRUB installation boots reliably.
+DESKTOP_FILE="/usr/share/applications/install-debian.desktop"
+if [ -f "$DESKTOP_FILE" ]; then
+  sed -i 's/^Name=.*/Name=Install ASTRA OS/' "$DESKTOP_FILE"
+  sed -i 's/^Comment=.*/Comment=Install ASTRA OS to your hard drive or SSD/' "$DESKTOP_FILE"
+  if [ -f /usr/share/pixmaps/astra-os.png ]; then
+    sed -i 's|^Icon=.*|Icon=/usr/share/pixmaps/astra-os.png|' "$DESKTOP_FILE"
+  fi
+fi
+
+BRAND_DIR="/etc/calamares/branding/debian"
+BRAND_DESC="${BRAND_DIR}/branding.desc"
+if [ -f "$BRAND_DESC" ]; then
+  sed -i 's/^\([[:space:]]*productName:\).*/\1 "ASTRA OS"/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*shortProductName:\).*/\1 "ASTRA"/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*version:\).*/\1 "0.1"/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*shortVersion:\).*/\1 "0.1"/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*versionedName:\).*/\1 "ASTRA OS 0.1 (amd64)"/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*shortVersionedName:\).*/\1 "ASTRA OS 0.1"/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*bootloaderEntryName:\).*/\1 "ASTRA OS"/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*productUrl:\).*/\1 ""/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*supportUrl:\).*/\1 ""/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*knownIssuesUrl:\).*/\1 ""/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*releaseNotesUrl:\).*/\1 ""/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*donateUrl:\).*/\1 ""/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*sidebarBackground:\).*/\1 "#070D17"/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*sidebarText:\).*/\1 "#F5F7FA"/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*sidebarTextCurrent:\).*/\1 "#070D17"/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*sidebarTextSelect:\).*/\1 "#070D17"/' "$BRAND_DESC"
+  sed -i 's/^\([[:space:]]*sidebarTextHighlight:\).*/\1 "#E0B65C"/' "$BRAND_DESC"
+
+  if [ -f /opt/astra/assets/branding/astra-icon-256.png ]; then
+    install -m 0644 /opt/astra/assets/branding/astra-icon-256.png "${BRAND_DIR}/astra-icon.png"
+    # Overwrite debian-logo.png too in case any theme element references it directly
+    if [ -f "${BRAND_DIR}/debian-logo.png" ]; then
+      install -m 0644 /opt/astra/assets/branding/astra-icon-256.png "${BRAND_DIR}/debian-logo.png"
+    fi
+    sed -i 's/^\([[:space:]]*productLogo:\).*/\1 "astra-icon.png"/' "$BRAND_DESC"
+    sed -i 's/^\([[:space:]]*productIcon:\).*/\1 "astra-icon.png"/' "$BRAND_DESC"
+  fi
+  if [ -f /opt/astra/assets/branding/calamares-welcome.png ]; then
+    install -m 0644 /opt/astra/assets/branding/calamares-welcome.png "${BRAND_DIR}/astra-welcome.png"
+    if [ -f "${BRAND_DIR}/welcome.png" ]; then
+      install -m 0644 /opt/astra/assets/branding/calamares-welcome.png "${BRAND_DIR}/welcome.png"
+    fi
+    sed -i 's/^\([[:space:]]*productWelcome:\).*/\1 "astra-welcome.png"/' "$BRAND_DESC"
+  fi
+
+  # Replace Debian's installer slideshow with a minimal ASTRA OS slideshow
+  cat >"${BRAND_DIR}/show.qml" <<'EOF'
+import QtQuick 2.0;
+import calamares.slideshow 1.0;
+
+Presentation {
+    id: presentation
+
+    Rectangle {
+        anchors.fill: parent
+        color: "#070D17"
+    }
+
+    Timer {
+        interval: 8000
+        running: true
+        repeat: true
+        onTriggered: presentation.goToNextSlide()
+    }
+
+    Slide {
+        Image {
+            id: logo1
+            source: "astra-icon.png"
+            width: 140
+            height: 140
+            fillMode: Image.PreserveAspectFit
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 40
+        }
+        Text {
+            anchors.top: logo1.bottom
+            anchors.topMargin: 24
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: "Welcome to ASTRA OS"
+            color: "#E0B65C"
+            font.pixelSize: 26
+            font.bold: true
+        }
+        Text {
+            anchors.top: logo1.bottom
+            anchors.topMargin: 66
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width * 0.78
+            wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
+            text: "Installing the ASTRA OS desktop environment, hardening baseline, and operational tools to your disk."
+            color: "#F5F7FA"
+            font.pixelSize: 15
+        }
+    }
+
+    Slide {
+        Image {
+            id: logo2
+            source: "astra-icon.png"
+            width: 140
+            height: 140
+            fillMode: Image.PreserveAspectFit
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 40
+        }
+        Text {
+            anchors.top: logo2.bottom
+            anchors.topMargin: 24
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: "Hardened Baseline"
+            color: "#E0B65C"
+            font.pixelSize: 26
+            font.bold: true
+        }
+        Text {
+            anchors.top: logo2.bottom
+            anchors.topMargin: 66
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width * 0.78
+            wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
+            text: "Includes nftables firewall defaults, AppArmor profiles, audit rules, TPM 2.0 attestation tooling, and compliance self-checks."
+            color: "#F5F7FA"
+            font.pixelSize: 15
+        }
+    }
+
+    Slide {
+        Image {
+            id: logo3
+            source: "astra-icon.png"
+            width: 140
+            height: 140
+            fillMode: Image.PreserveAspectFit
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.top: parent.top
+            anchors.topMargin: 40
+        }
+        Text {
+            anchors.top: logo3.bottom
+            anchors.topMargin: 24
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: "ASTRA Operational Suite"
+            color: "#E0B65C"
+            font.pixelSize: 26
+            font.bold: true
+        }
+        Text {
+            anchors.top: logo3.bottom
+            anchors.topMargin: 66
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width * 0.78
+            wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
+            text: "Ready with ASTRA Command, Sentinel, Shield, Eye offline mapping, Connect registry, and authorized monitoring adapters."
+            color: "#F5F7FA"
+            font.pixelSize: 15
+        }
+    }
+}
+EOF
+fi

@@ -60,6 +60,21 @@ cat >"$SKEL_XML_DIR/xsettings.xml" <<'EOF'
 </channel>
 EOF
 
+# Install ASTRA OS application icon if bundled
+if [ -f /opt/astra/assets/branding/astra-icon-256.png ]; then
+  install -d -m 0755 /usr/share/icons/hicolor/256x256/apps /usr/share/pixmaps
+  install -m 0644 /opt/astra/assets/branding/astra-icon-256.png /usr/share/icons/hicolor/256x256/apps/astra-os.png
+  install -m 0644 /opt/astra/assets/branding/astra-icon-256.png /usr/share/pixmaps/astra-os.png
+fi
+
+# Set Whisker Start Menu button icon to the ASTRA OS shield
+install -d -m 0755 /etc/skel/.config/xfce4/panel
+cat >/etc/skel/.config/xfce4/panel/whiskermenu-1.rc <<'EOF'
+button-icon=/usr/share/pixmaps/astra-os.png
+show-button-icon=true
+show-button-title=false
+EOF
+
 # Default ASTRA desktop wallpaper if bundled asset is present
 install -d -m 0755 /usr/share/backgrounds/astra
 if [ -f /opt/astra/assets/astra_logo.jpg ]; then
@@ -80,6 +95,27 @@ if [ -f /opt/astra/assets/astra_logo.jpg ]; then
 </channel>
 EOF
 fi
+
+# Override desktop-base fallback wallpaper/login/GRUB alternatives with ASTRA OS artwork
+if [ -d /etc/alternatives ]; then
+  if [ -f /usr/share/backgrounds/astra/astra-default.jpg ]; then
+    ln -sf /usr/share/backgrounds/astra/astra-default.jpg /etc/alternatives/desktop-background
+    ln -sf /usr/share/backgrounds/astra/astra-default.jpg /etc/alternatives/desktop-login-background
+  fi
+fi
+
+# Installed-system GRUB branding (name and background after Calamares installs to disk)
+if [ -f /opt/astra/assets/branding/splash-800x600.png ]; then
+  install -m 0644 /opt/astra/assets/branding/splash-800x600.png /usr/share/backgrounds/astra/grub-background.png
+  if [ -d /etc/alternatives ]; then
+    ln -sf /usr/share/backgrounds/astra/grub-background.png /etc/alternatives/desktop-grub
+  fi
+fi
+install -d -m 0755 /etc/default/grub.d
+cat >/etc/default/grub.d/99-astra.cfg <<'EOF'
+GRUB_DISTRIBUTOR="ASTRA OS"
+GRUB_BACKGROUND="/usr/share/backgrounds/astra/grub-background.png"
+EOF
 
 # LightDM login screen branding
 if [ -d /etc/lightdm ]; then
