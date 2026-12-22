@@ -9,9 +9,11 @@ profile astra_api /usr/lib/astra/astra_api.py flags=(attach_disconnected) {
 
   capability net_bind_service,
 
-  # Allow reading ASTRA library and Python runtime
+  # Allow reading ASTRA library, optional read-only status modules, and Python runtime
   /usr/lib/astra/ r,
   /usr/lib/astra/** r,
+  /opt/astra/** r,
+  /etc/astra/** r,
   /usr/bin/python3* ix,
 
   # Allow read/write strictly within ASTRA state directory

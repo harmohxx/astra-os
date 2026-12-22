@@ -46,16 +46,17 @@ cat >"$SKEL_XML_DIR/xfce4-panel.xml" <<'EOF'
 </channel>
 EOF
 
-# Dark Windows-like theme defaults for XFCE
+# Dark Windows-like theme defaults with Papirus icons and Inter UI font for XFCE
 cat >"$SKEL_XML_DIR/xsettings.xml" <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
 <channel name="xsettings" version="1.0">
   <property name="Net" type="empty">
     <property name="ThemeName" type="string" value="Adwaita-dark"/>
-    <property name="IconThemeName" type="string" value="Adwaita"/>
+    <property name="IconThemeName" type="string" value="Papirus-Dark"/>
   </property>
   <property name="Gtk" type="empty">
     <property name="CursorThemeName" type="string" value="Adwaita"/>
+    <property name="FontName" type="string" value="Inter 10"/>
   </property>
 </channel>
 EOF
@@ -132,6 +133,21 @@ if [ -f /lib/systemd/system/NetworkManager-wait-online.service ]; then
   systemctl disable NetworkManager-wait-online.service || true
 fi
 
+# Configure compressed RAM swap (zram + zstd) for snappy multitasking on low-RAM PCs
+if [ -f /etc/default/zramswap ] || [ -f /lib/systemd/system/zramswap.service ]; then
+  cat >/etc/default/zramswap <<'EOF'
+ALGO=zstd
+PERCENT=50
+PRIORITY=100
+EOF
+  systemctl enable zramswap.service || true
+fi
+
+# Enable adaptive laptop/desktop power profiles when available
+if [ -f /lib/systemd/system/power-profiles-daemon.service ]; then
+  systemctl enable power-profiles-daemon.service || true
+fi
+
 # Graphical Plymouth boot splash (hides scrolling boot text on USB and installed OS)
 if [ -d /usr/share/plymouth/themes/spinner ] && command -v plymouth-set-default-theme >/dev/null 2>&1; then
   rm -rf /usr/share/plymouth/themes/astra
@@ -160,8 +176,8 @@ if [ -d /etc/lightdm ]; then
 [greeter]
 background=/usr/share/backgrounds/astra/astra-default.jpg
 theme-name=Adwaita-dark
-icon-theme-name=Adwaita
-font-name=Sans 10
+icon-theme-name=Papirus-Dark
+font-name=Inter 10
 indicators=~host;~spacer;~clock;~spacer;~session;~a11y;~power
 clock-format=%H:%M
 EOF

@@ -1,0 +1,80 @@
+#!/bin/sh
+set -eu
+
+# ASTRA OS post-install optional extras helper.
+# Lets users enable 32-bit Windows apps (wine32), refresh offline security
+# databases (ClamAV / Suricata), or check NVIDIA / firmware updates when online.
+
+usage() {
+  cat <<'EOF'
+ASTRA OS Post-Install Setup & Extras
+Usage: astra-extras [command]
+
+Commands:
+  wine32     Enable i386 multiarch and install 32-bit Wine support
+  signatures Refresh ClamAV virus definitions and Suricata IDS rules
+  status     Show status of optional extras on this PC
+  all        Run both wine32 and signatures (requires internet + sudo)
+EOF
+}
+
+check_status() {
+  echo "=== ASTRA OS Optional Extras Status ==="
+  if dpkg --print-foreign-architectures 2>/dev/null | grep -qx i386; then
+    echo "i386 multiarch : enabled"
+  else
+    echo "i386 multiarch : disabled (run: astra-extras wine32)"
+  fi
+  if dpkg -s wine32 >/dev/null 2>&1; then
+    echo "wine32         : installed"
+  else
+    echo "wine32         : not installed"
+  fi
+  if command -v freshclam >/dev/null 2>&1; then
+    echo "ClamAV updater : available (run: astra-extras signatures)"
+  else
+    echo "ClamAV updater : not installed"
+  fi
+  if command -v suricata-update >/dev/null 2>&1; then
+    echo "Suricata rules : updater available"
+  else
+    echo "Suricata rules : updater not installed"
+  fi
+  if [ -d /var/lib/astra ] && [ -w /var/lib/astra ]; then
+    echo "ASTRA API      : writable state dir (/var/lib/astra)"
+  else
+    echo "ASTRA API      : user-scoped state dir"
+  fi
+}
+
+install_wine32() {
+  echo "[+] Enabling i386 multiarch and installing wine32..."
+  sudo dpkg --add-architecture i386
+  sudo apt-get update
+  sudo apt-get install -y wine32
+  echo "[+] Done: 32-bit Windows .exe support is now installed."
+}
+
+update_signatures() {
+  echo "[+] Updating ClamAV signatures..."
+  if command -v freshclam >/dev/null 2>&1; then
+    sudo systemctl stop clamav-freshclam 2>/dev/null || true
+    sudo freshclam || true
+    sudo systemctl start clamav-freshclam 2>/dev/null || true
+  fi
+  echo "[+] Updating Suricata rules..."
+  if command -v suricata-update >/dev/null 2>&1; then
+    sudo suricata-update || true
+  fi
+  echo "[+] Done refreshing security definitions."
+}
+
+cmd="${1:-status}"
+case "$cmd" in
+  status) check_status ;;
+  wine32) install_wine32 ;;
+  signatures) update_signatures ;;
+  all) install_wine32; update_signatures ;;
+  -h|--help|help) usage ;;
+  *) echo "Unknown command: $cmd" >&2; usage >&2; exit 2 ;;
+esac

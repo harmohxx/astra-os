@@ -65,16 +65,17 @@ def _audit_status():
     state_dir = Path(os.getenv("ASTRA_STATE_DIR", DEFAULT_STATE_DIR))
     db_path = state_dir / "astra.db"
     if not db_path.is_file():
-        return {"status": "uninitialized", "path": str(db_path)}
+        return {"status": "uninitialized", "path": str(db_path), "counts": {}}
     try:
         import astra_services
         store = astra_services.AstraStore(state_dir)
         store.initialize()
         valid = store.verify_audit()
+        counts = store.summary_counts() if hasattr(store, "summary_counts") else {}
         store.close()
-        return {"status": "verified" if valid else "failed", "path": str(db_path)}
+        return {"status": "verified" if valid else "failed", "path": str(db_path), "counts": counts}
     except Exception as exc:
-        return {"status": "error", "path": str(db_path), "detail": str(exc)[:200]}
+        return {"status": "error", "path": str(db_path), "detail": str(exc)[:200], "counts": {}}
 
 
 def collect_snapshot():
@@ -143,6 +144,12 @@ def render_html(snapshot):
 
     addrs = ", ".join(sys_data.get("local_addresses") or []) or "None resolved"
 
+    counts = audit.get("counts") or {}
+    counts_summary = (
+        f"Cases: {counts.get('cases', 0)} · Evidence: {counts.get('evidence', 0)} · "
+        f"Incidents: {counts.get('emergency_incidents', 0)} · Geo: {counts.get('geo_records', 0)}"
+    )
+
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -151,102 +158,171 @@ def render_html(snapshot):
 <title>ASTRA OS Control Center</title>
 <style>
   :root {{
-    --bg: #0b1220; --panel: #111a2e; --border: #1e2d4a;
-    --text: #e6eefc; --muted: #93a4c3; --accent: #38bdf8;
+    --bg: #070d17; --panel: #0f192b; --border: #1e2f4f;
+    --text: #eef3fb; --muted: #8fa3c4; --accent: #e0b65c; --accent2: #38bdf8;
     --ok: #22c55e; --warn: #f59e0b; --err: #ef4444;
   }}
   * {{ box-sizing: border-box; }}
-  body {{ margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  body {{ margin: 0; font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
          background: var(--bg); color: var(--text); padding: 24px; }}
-  header {{ display: flex; justify-content: space-between; align-items: baseline;
-            border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 20px; }}
-  h1 {{ margin: 0; font-size: 22px; letter-spacing: 0.4px; }}
-  h2 {{ margin: 24px 0 12px; font-size: 16px; color: var(--accent); }}
-  h3 {{ margin: 0 0 8px; font-size: 13px; color: var(--muted); text-transform: uppercase; }}
+  header {{ display: flex; justify-content: space-between; align-items: center; gap: 16px;
+            border-bottom: 1px solid var(--border); padding-bottom: 14px; margin-bottom: 18px; flex-wrap: wrap; }}
+  h1 {{ margin: 0; font-size: 22px; letter-spacing: 0.4px; color: var(--accent); }}
+  h2 {{ margin: 18px 0 10px; font-size: 15px; color: var(--accent2); }}
+  h3 {{ margin: 0 0 8px; font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }}
+  .tabs {{ display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }}
+  .tab {{ background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+          border-radius: 8px; padding: 8px 14px; cursor: pointer; font-size: 13px; font-weight: 600; }}
+  .tab.active {{ background: rgba(224,182,92,0.14); color: var(--accent); border-color: var(--accent); }}
+  .pane {{ display: none; }}
+  .pane.active {{ display: block; }}
   .grid {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }}
   .card {{ background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }}
   .big {{ font-size: 24px; font-weight: 600; margin: 4px 0; }}
   .muted {{ color: var(--muted); font-size: 12px; }}
   .mono {{ font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; word-break: break-all; }}
   .bar {{ height: 8px; background: #1c2944; border-radius: 99px; overflow: hidden; margin-top: 8px; }}
-  .fill {{ height: 100%; background: linear-gradient(90deg, #0ea5e9, #38bdf8); }}
+  .fill {{ height: 100%; background: linear-gradient(90deg, #e0b65c, #38bdf8); }}
   table {{ width: 100%; border-collapse: collapse; background: var(--panel);
            border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }}
   th, td {{ text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 13px; }}
-  th {{ color: var(--muted); font-weight: 600; background: #0e1627; }}
+  th {{ color: var(--muted); font-weight: 600; background: #0b1322; }}
   tr:last-child td {{ border-bottom: none; }}
   .badge {{ display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 600; }}
   .badge.ok {{ background: rgba(34,197,94,0.16); color: #4ade80; }}
   .badge.warn {{ background: rgba(245,158,11,0.16); color: #fbbf24; }}
   .badge.err {{ background: rgba(239,68,68,0.16); color: #f87171; }}
   .two {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }}
+  .pill {{ background: #13223b; border: 1px solid var(--border); border-radius: 99px; padding: 4px 10px; font-size: 11px; color: var(--muted); }}
 </style>
 </head>
 <body>
   <header>
     <div>
       <h1>ASTRA OS Control Center</h1>
-      <div class="muted">Real local telemetry &amp; security posture — no simulated data</div>
+      <div class="muted">Real local telemetry, hardening posture &amp; record store — no simulated data</div>
     </div>
-    <div class="muted mono">{html.escape(sys_data.get("collected_at", ""))}</div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span id="live-pill" class="pill">Static snapshot</span>
+      <span id="ts" class="muted mono">{html.escape(sys_data.get("collected_at", ""))}</span>
+    </div>
   </header>
 
-  <div class="grid">
-    <div class="card">
-      <h3>Host</h3>
-      <div class="big">{html.escape(sys_data.get("hostname", "unknown"))}</div>
-      <div class="muted">{html.escape(sys_data.get("platform", ""))}</div>
-      <div class="muted">Uptime: {_format_uptime(sys_data.get("uptime_seconds"))}</div>
-    </div>
-    <div class="card">
-      <h3>Memory</h3>
-      <div class="big">{f"{mem_pct:.1f}%" if mem_pct is not None else "Unavailable"}</div>
-      <div class="muted">{_format_bytes(mem.get("used_bytes"))} / {_format_bytes(mem.get("total_bytes"))}</div>
-      {_bar_html(mem_pct)}
-    </div>
-    <div class="card">
-      <h3>Storage ({html.escape(storage.get("path", "/"))})</h3>
-      <div class="big">{f"{disk_pct:.1f}%" if disk_pct is not None else "Unavailable"}</div>
-      <div class="muted">{_format_bytes(storage.get("used_bytes"))} / {_format_bytes(storage.get("total_bytes"))}</div>
-      {_bar_html(disk_pct)}
-    </div>
-    <div class="card">
-      <h3>Security Readiness</h3>
-      <div class="big">{summary.get("hardening_configs_present", 0)}/{summary.get("hardening_configs_total", 0)} configs</div>
-      <div class="muted">{summary.get("available_tools", 0)}/{summary.get("total_tools", 0)} local tools available</div>
-      <div style="margin-top:8px;">Audit chain: {_badge(audit.get("status", "unknown"))}</div>
-    </div>
+  <div class="tabs">
+    <button class="tab active" data-pane="overview">Overview</button>
+    <button class="tab" data-pane="security">Hardening &amp; Tools</button>
+    <button class="tab" data-pane="records">Local Records</button>
   </div>
 
-  <div class="grid" style="margin-top:14px;">
-    <div class="card">
-      <h3>CPU &amp; Runtime</h3>
-      <div class="muted">Cores: {html.escape(str(sys_data.get("cpu_count")))} | Arch: {html.escape(str(sys_data.get("architecture")))} | Python: {html.escape(str(sys_data.get("python_version")))}</div>
-      <div class="muted">Load average: {html.escape(str(sys_data.get("load_average")))}</div>
+  <section id="pane-overview" class="pane active">
+    <div class="grid">
+      <div class="card">
+        <h3>Host</h3>
+        <div id="host-name" class="big">{html.escape(sys_data.get("hostname", "unknown"))}</div>
+        <div class="muted">{html.escape(sys_data.get("platform", ""))}</div>
+        <div id="host-uptime" class="muted">Uptime: {_format_uptime(sys_data.get("uptime_seconds"))}</div>
+      </div>
+      <div class="card">
+        <h3>Memory</h3>
+        <div id="mem-pct" class="big">{f"{mem_pct:.1f}%" if mem_pct is not None else "Unavailable"}</div>
+        <div id="mem-sub" class="muted">{_format_bytes(mem.get("used_bytes"))} / {_format_bytes(mem.get("total_bytes"))}</div>
+        {_bar_html(mem_pct)}
+      </div>
+      <div class="card">
+        <h3>Storage ({html.escape(storage.get("path", "/"))})</h3>
+        <div id="disk-pct" class="big">{f"{disk_pct:.1f}%" if disk_pct is not None else "Unavailable"}</div>
+        <div id="disk-sub" class="muted">{_format_bytes(storage.get("used_bytes"))} / {_format_bytes(storage.get("total_bytes"))}</div>
+        {_bar_html(disk_pct)}
+      </div>
+      <div class="card">
+        <h3>Security Readiness</h3>
+        <div class="big">{summary.get("hardening_configs_present", 0)}/{summary.get("hardening_configs_total", 0)} configs</div>
+        <div class="muted">{summary.get("available_tools", 0)}/{summary.get("total_tools", 0)} local tools available</div>
+        <div style="margin-top:8px;">Audit chain: {_badge(audit.get("status", "unknown"))}</div>
+      </div>
     </div>
-    <div class="card">
-      <h3>Local Network Addresses</h3>
-      <div class="muted mono">{html.escape(addrs)}</div>
-    </div>
-    {win_fw_html}
-  </div>
 
-  <div class="two">
-    <div>
-      <h2>Hardening Baseline</h2>
-      <table>
-        <thead><tr><th>Control</th><th>Status</th><th>Path</th></tr></thead>
-        <tbody>{"".join(hardening_rows)}</tbody>
-      </table>
+    <div class="grid" style="margin-top:14px;">
+      <div class="card">
+        <h3>CPU &amp; Runtime</h3>
+        <div class="muted">Cores: {html.escape(str(sys_data.get("cpu_count")))} | Arch: {html.escape(str(sys_data.get("architecture")))} | Python: {html.escape(str(sys_data.get("python_version")))}</div>
+        <div class="muted">Load average: {html.escape(str(sys_data.get("load_average")))}</div>
+      </div>
+      <div class="card">
+        <h3>Local Network Addresses</h3>
+        <div class="muted mono">{html.escape(addrs)}</div>
+      </div>
+      {win_fw_html}
     </div>
-    <div>
-      <h2>Defensive &amp; Security Tooling</h2>
-      <table>
-        <thead><tr><th>Tool</th><th>Local Status</th></tr></thead>
-        <tbody>{"".join(tool_rows)}</tbody>
-      </table>
+  </section>
+
+  <section id="pane-security" class="pane">
+    <div class="two">
+      <div>
+        <h2>Hardening Baseline</h2>
+        <table>
+          <thead><tr><th>Control</th><th>Status</th><th>Path</th></tr></thead>
+          <tbody>{"".join(hardening_rows)}</tbody>
+        </table>
+      </div>
+      <div>
+        <h2>Defensive &amp; Security Tooling</h2>
+        <table>
+          <thead><tr><th>Tool</th><th>Local Status</th></tr></thead>
+          <tbody>{"".join(tool_rows)}</tbody>
+        </table>
+      </div>
     </div>
-  </div>
+  </section>
+
+  <section id="pane-records" class="pane">
+    <div class="grid">
+      <div class="card">
+        <h3>Audit Chain</h3>
+        <div class="big">{html.escape(str(audit.get("status", "unknown")).upper())}</div>
+        <div class="muted mono">{html.escape(audit.get("path", ""))}</div>
+      </div>
+      <div class="card">
+        <h3>Stored Operational Records</h3>
+        <div id="counts-sub" class="muted" style="margin-top:6px;">{html.escape(counts_summary)}</div>
+        <div class="muted" style="margin-top:10px;">Loopback REST API: <span class="mono">http://127.0.0.1:8765/health</span></div>
+      </div>
+    </div>
+  </section>
+
+<script>
+  document.querySelectorAll('.tab').forEach(btn => {{
+    btn.addEventListener('click', () => {{
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('pane-' + btn.dataset.pane).classList.add('active');
+    }});
+  }});
+  if (location.protocol.startsWith('http')) {{
+    const pill = document.getElementById('live-pill');
+    const refresh = async () => {{
+      try {{
+        const res = await fetch('/api/snapshot', {{cache: 'no-store'}});
+        if (!res.ok) return;
+        const data = await res.json();
+        pill.textContent = 'Live · auto-refresh 5s';
+        pill.style.color = '#4ade80';
+        document.getElementById('ts').textContent = data.system.collected_at || '';
+        const mem = data.system.memory || {{}};
+        if (mem.used_percent != null) document.getElementById('mem-pct').textContent = mem.used_percent.toFixed(1) + '%';
+        const c = (data.audit && data.audit.counts) || {{}};
+        document.getElementById('counts-sub').textContent =
+          `Cases: ${{c.cases||0}} · Evidence: ${{c.evidence||0}} · Incidents: ${{c.emergency_incidents||0}} · Geo: ${{c.geo_records||0}}`;
+      }} catch (e) {{
+        pill.textContent = 'Offline';
+        pill.style.color = '#fbbf24';
+      }}
+    }};
+    refresh();
+    setInterval(refresh, 5000);
+  }}
+</script>
 </body>
 </html>
 """

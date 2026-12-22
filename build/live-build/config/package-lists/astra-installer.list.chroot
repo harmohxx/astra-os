@@ -8,6 +8,7 @@
 calamares
 calamares-settings-debian
 qml-module-qtquick2
+zenity
 rsync
 squashfs-tools
 dosfstools

@@ -53,7 +53,9 @@ jobs:
             build/live-build/config/package-lists/*.list.chroot \
             runtime/bin/astra-* \
             tools/secure_boot/*.sh \
-            tools/bootstrap_gov_stack.sh
+            tools/bootstrap_gov_stack.sh \
+            tools/build_kernel_deb.sh \
+            tools/build_apt_repo.sh
           chmod +x \
             build/build_iso.sh \
             build/live-build/auto/config \
@@ -61,7 +63,9 @@ jobs:
             build/live-build/config/hooks/live/*.hook.binary \
             runtime/bin/astra-* \
             tools/secure_boot/*.sh \
-            tools/bootstrap_gov_stack.sh
+            tools/bootstrap_gov_stack.sh \
+            tools/build_kernel_deb.sh \
+            tools/build_apt_repo.sh
 
       - name: Build ASTRA OS ISO inside native debian:bookworm container
         run: |

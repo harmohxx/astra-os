@@ -1,0 +1,49 @@
+name: Build ASTRA Custom Kernel (.deb)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-kernel-deb:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Free runner disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - name: Build ASTRA kernel .deb and APT repo inside debian:bookworm
+        run: |
+          mkdir -p build_out
+          sed -i 's/\r$//' tools/build_kernel_deb.sh tools/build_apt_repo.sh
+          chmod +x tools/build_kernel_deb.sh tools/build_apt_repo.sh
+          docker run --rm \
+            -e DEBIAN_FRONTEND=noninteractive \
+            -v "${GITHUB_WORKSPACE}:/work" \
+            -w /work \
+            debian:bookworm \
+            bash -euo pipefail -c '
+              apt-get update
+              apt-get install -y --no-install-recommends \
+                build-essential bc bison flex libelf-dev libssl-dev \
+                dwarves rsync kmod cpio dpkg-dev apt-utils debhelper
+              bash tools/build_kernel_deb.sh
+              bash tools/build_apt_repo.sh build_out/kernel build_out/apt-repo
+              chmod -R a+rX build_out
+            '
+
+      - name: Upload ASTRA kernel .deb and APT repository artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: astra-kernel-deb
+          path: |
+            build_out/kernel/
+            build_out/apt-repo/
+          if-no-files-found: error
+          retention-days: 14

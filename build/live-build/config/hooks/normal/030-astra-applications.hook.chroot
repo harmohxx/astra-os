@@ -39,6 +39,7 @@ for launcher in \
   /opt/astra-src/runtime/bin/astra-connect \
   /opt/astra-src/runtime/bin/astra-godseye \
   /opt/astra-src/runtime/bin/astra-domain-awareness \
+  /opt/astra-src/runtime/bin/astra-extras \
   /opt/astra-src/runtime/bin/astra-services-ctl; do
   install -m 0755 "$launcher" /usr/local/bin/
 done

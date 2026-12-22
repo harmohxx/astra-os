@@ -2,6 +2,14 @@
 set -eu
 export ASTRA_ROOT=/opt/astra
 if [ "$#" -eq 0 ]; then
+  PORT=8787
+  if ! curl -fsS "http://127.0.0.1:${PORT}/api/snapshot" >/dev/null 2>&1; then
+    nohup python3 /opt/astra/command/astra_dashboard.py --serve --port "$PORT" >/dev/null 2>&1 &
+    sleep 1
+  fi
+  if curl -fsS "http://127.0.0.1:${PORT}/api/snapshot" >/dev/null 2>&1; then
+    exec xdg-open "http://127.0.0.1:${PORT}/"
+  fi
   output_dir="${XDG_DOCUMENTS_DIR:-$HOME/Documents}/ASTRA"
   mkdir -p "$output_dir"
   output="$output_dir/astra_dashboard.html"

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=ASTRA Post-Install Extras
+Comment=Enable 32-bit Windows apps (wine32) and update ClamAV/Suricata signatures
+Exec=xfce4-terminal --hold -e "astra-extras status"
+Icon=/usr/share/pixmaps/astra-os.png
+Terminal=false
+Type=Application
+Categories=ASTRA;System;Settings;

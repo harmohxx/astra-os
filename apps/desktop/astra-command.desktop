@@ -4,6 +4,6 @@ Type=Application
 Name=ASTRA Command
 Comment=View actual local system status
 Exec=astra-command
-Icon=utilities-terminal
+Icon=/usr/share/pixmaps/astra-os.png
 Terminal=true
 Categories=ASTRA;System;

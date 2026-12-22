@@ -2,7 +2,7 @@
 Name=ASTRA Control Center
 Comment=Real-time system telemetry and security posture dashboard
 Exec=astra-dashboard
-Icon=security-high
+Icon=/usr/share/pixmaps/astra-os.png
 Terminal=false
 Type=Application
 Categories=System;Security;

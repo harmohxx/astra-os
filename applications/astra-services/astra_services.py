@@ -207,6 +207,102 @@ class AstraStore:
             raise PermissionError("session is invalid or expired")
         return session["username"]
 
+    def revoke_session(self, session_id):
+        session = self.db.execute("SELECT username FROM sessions WHERE session_id=?", (session_id,)).fetchone()
+        if not session:
+            raise PermissionError("session is invalid or expired")
+        self.db.execute("UPDATE sessions SET revoked=1 WHERE session_id=?", (session_id,))
+        self.db.commit()
+        self.audit(session["username"], "session.revoke", "session", session_id, {})
+
+    def list_cases(self, actor):
+        self._require_role(actor, ROLES)
+        user = self.db.execute("SELECT clearance FROM users WHERE username=?", (actor,)).fetchone()
+        max_level = CLASSIFICATION_LEVELS.get(str(user["clearance"] or "UNCLASSIFIED").upper(), 0)
+        rows = self.db.execute("SELECT * FROM cases ORDER BY created_at DESC").fetchall()
+        return [
+            dict(row) for row in rows
+            if CLASSIFICATION_LEVELS.get(str(row["classification"] or "UNCLASSIFIED").upper(), 0) <= max_level
+        ]
+
+    def get_case(self, actor, case_id):
+        self._require_role(actor, ROLES)
+        case = self.db.execute("SELECT * FROM cases WHERE case_id=?", (case_id,)).fetchone()
+        if not case:
+            raise ValueError("unknown case")
+        self._require_clearance(actor, case["classification"] or "UNCLASSIFIED")
+        evidence = [dict(r) for r in self.db.execute("SELECT * FROM evidence WHERE case_id=? ORDER BY added_at DESC", (case_id,))]
+        timeline = [dict(r) for r in self.db.execute("SELECT * FROM timeline_events WHERE case_id=? ORDER BY occurred_at DESC", (case_id,))]
+        return {"case": dict(case), "evidence": evidence, "timeline": timeline}
+
+    def list_incidents(self, actor):
+        self._require_role(actor, ROLES)
+        return [dict(r) for r in self.db.execute("SELECT * FROM emergency_incidents ORDER BY created_at DESC")]
+
+    def list_entities(self, actor):
+        self._require_role(actor, ROLES)
+        return [dict(r) for r in self.db.execute("SELECT * FROM entities ORDER BY created_at DESC")]
+
+    def list_collections(self, actor):
+        self._require_role(actor, ROLES)
+        rows = self.db.execute(
+            "SELECT collection_id, source_json, collected_at, record_count, payload_sha256, collected_by, created_at "
+            "FROM collections ORDER BY created_at DESC"
+        ).fetchall()
+        result = []
+        for row in rows:
+            item = dict(row)
+            item["sources"] = json.loads(item.pop("source_json"))
+            result.append(item)
+        return result
+
+    def geo_feature_collection(self, actor):
+        self._require_role(actor, ROLES)
+        features = []
+        for row in self.db.execute("SELECT * FROM geo_records ORDER BY updated_at DESC"):
+            features.append({
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [row["longitude"], row["latitude"]]},
+                "properties": {
+                    "id": row["record_id"],
+                    "kind": "geo_record",
+                    "category": row["category"],
+                    "description": row["description"],
+                    "source": row["source"],
+                    "occurred_at": row["occurred_at"],
+                    "confidence": row["confidence"],
+                    "verification_status": row["verification_status"],
+                },
+            })
+        for row in self.db.execute("SELECT * FROM emergency_incidents WHERE latitude IS NOT NULL AND longitude IS NOT NULL"):
+            features.append({
+                "type": "Feature",
+                "geometry": {"type": "Point", "coordinates": [row["longitude"], row["latitude"]]},
+                "properties": {
+                    "id": row["incident_id"],
+                    "kind": "incident",
+                    "title": row["title"],
+                    "category": row["category"],
+                    "severity": row["severity"],
+                    "status": row["status"],
+                    "source": row["source"],
+                    "occurred_at": row["created_at"],
+                },
+            })
+        return {"type": "FeatureCollection", "features": features}
+
+    def list_audit_entries(self, actor, limit=100):
+        self._require_role(actor, {"auditor", "security-administrator", "system-administrator"})
+        bounded = max(1, min(int(limit), 500))
+        rows = self.db.execute("SELECT * FROM audit_log ORDER BY sequence DESC LIMIT ?", (bounded,)).fetchall()
+        return [dict(r) for r in rows]
+
+    def summary_counts(self):
+        counts = {}
+        for table in ("users", "cases", "evidence", "geo_records", "emergency_incidents", "entities", "collections", "audit_log"):
+            counts[table] = self.db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+        return counts
+
     def create_case(self, actor, title, scope, classification="UNCLASSIFIED"):
         self._require_role(actor, {"investigator", "digital-forensics-officer", "intelligence-analyst", "system-administrator"})
         norm_label = str(classification).upper()

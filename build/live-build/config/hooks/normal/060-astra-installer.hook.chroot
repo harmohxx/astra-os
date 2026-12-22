@@ -133,6 +133,25 @@ fi
 # Give the XFCE session a moment to settle so the installer renders centered.
 sleep 1
 
+# Quick Windows-PC preflight check (only shows a dialog if an issue is found).
+WARNINGS=""
+if command -v blkid >/dev/null 2>&1 && blkid 2>/dev/null | grep -qi 'TYPE="BitLocker"'; then
+  WARNINGS="${WARNINGS}\n• BitLocker-encrypted Windows partition detected. Suspend BitLocker or back up your recovery key before shrinking or dual-booting."
+fi
+if command -v lspci >/dev/null 2>&1 && lspci 2>/dev/null | grep -qiE 'Intel.*(VMD|RST|RAID bus controller)'; then
+  WARNINGS="${WARNINGS}\n• Intel RST/VMD storage controller detected. If your SSD does not appear, switch storage mode to AHCI in UEFI settings."
+fi
+if command -v lsblk >/dev/null 2>&1; then
+  SMALL_ESP="$(lsblk -b -no PARTTYPE,SIZE 2>/dev/null | awk 'tolower($1)=="c12a7328-f81f-11d2-ba4b-00a0c93ec93b" && $2>0 && $2<209715200 {print $2; exit}' || true)"
+  if [ -n "$SMALL_ESP" ]; then
+    WARNINGS="${WARNINGS}\n• Small (<200 MB) Windows EFI partition detected. For safest dual-booting, use Manual Partitioning to create a separate 512 MB FAT32 /boot/efi partition instead of filling the Windows EFI partition."
+  fi
+fi
+if [ -n "$WARNINGS" ] && command -v zenity >/dev/null 2>&1; then
+  zenity --warning --width=480 --title="ASTRA OS Setup Notice" \
+    --text="Before continuing, please note:${WARNINGS}" 2>/dev/null || true
+fi
+
 # On Debian live media, live-config grants the live user passwordless sudo.
 # Passing DISPLAY/XAUTHORITY launches Calamares immediately with no polkit popup.
 if sudo -n true 2>/dev/null; then

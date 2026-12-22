@@ -18,6 +18,9 @@ gvfs
 gvfs-backends
 gvfs-fuse
 mtp-tools
+zram-tools
+power-profiles-daemon
+synaptic
 
 # Security foundation
 nftables
@@ -51,9 +54,15 @@ network-manager-gnome
 pipewire
 pipewire-pulse
 wireplumber
+libspa-0.2-bluetooth
 pavucontrol
 bluez
 blueman
+mesa-vulkan-drivers
+mesa-va-drivers
+intel-media-va-driver
+ffmpeg
+gstreamer1.0-libav
 cups
 system-config-printer
 firefox-esr
@@ -71,7 +80,9 @@ zip
 p7zip-full
 fonts-dejavu
 fonts-liberation
+fonts-inter
 fonts-noto-core
 fonts-noto-color-emoji
+papirus-icon-theme
 htop
 btop
