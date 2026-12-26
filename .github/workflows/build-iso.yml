@@ -111,7 +111,8 @@ jobs:
                 rsync
               if [ "${ASTRA_INCLUDE_CUSTOM_KERNEL}" = "1" ]; then
                 apt-get install -y --no-install-recommends \
-                  build-essential bc bison flex libelf-dev libssl-dev dwarves kmod debhelper
+                  build-essential bc bison flex libelf-dev libssl-dev dwarves kmod debhelper \
+                  curl xz-utils python3
                 bash tools/build_kernel_deb.sh
               fi
               bash build/build_iso.sh

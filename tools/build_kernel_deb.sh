@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
-# Package the ASTRA OS Linux 7.0.13 kernel fork (with Sentinel LSM) as real
-# Debian .deb packages (linux-image + linux-headers) via upstream bindeb-pkg.
+# Package the ASTRA OS Linux kernel (with Sentinel LSM) as real Debian .deb
+# packages (linux-image + linux-headers) via upstream bindeb-pkg.
 #
-# Usage:
-#   bash tools/build_kernel_deb.sh
+# Uses local linux-master/linux-master when present; otherwise downloads
+# upstream Linux source from kernel.org (default 7.0.13) and applies the
+# tracked kernel/overlay/ + kernel/apply_astra_overlay.py cleanly.
 #
 # Optional environment variables:
+#   ASTRA_KERNEL_VERSION       Upstream Linux version to fetch (default: 7.0.13)
 #   ASTRA_KERNEL_LOCALVERSION  Local version suffix (default: -astra)
 #   ASTRA_SB_KEY / ASTRA_SB_CERT  If both are set, sign the exported vmlinuz copy
 #                                 with sbsign for UEFI Secure Boot enrollment.
@@ -13,28 +15,57 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+KERNEL_VER="${ASTRA_KERNEL_VERSION:-7.0.13}"
+KERNEL_MAJOR="${KERNEL_VER%%.*}"
 KERNEL_SRC="${PROJECT_ROOT}/linux-master/linux-master"
 OUT_DIR="${PROJECT_ROOT}/build_out/kernel"
 LOCALVERSION="${ASTRA_KERNEL_LOCALVERSION:--astra}"
+WORK_TMP=""
+
+cleanup() {
+  if [ -n "${WORK_TMP}" ] && [ -d "${WORK_TMP}" ]; then
+    rm -rf "${WORK_TMP}"
+  fi
+}
+trap cleanup EXIT
 
 if [ "$(uname -s)" != "Linux" ]; then
   echo "ERROR: Kernel .deb packaging requires Linux (or Debian Docker container)." >&2
   exit 1
 fi
 
-if [ ! -d "${KERNEL_SRC}" ] || [ ! -f "${KERNEL_SRC}/arch/x86/configs/astra_defconfig" ]; then
-  echo "ERROR: ASTRA kernel source or astra_defconfig missing under ${KERNEL_SRC}" >&2
+if [ ! -d "${KERNEL_SRC}" ] || [ ! -f "${KERNEL_SRC}/Makefile" ]; then
+  echo "[0/4] Local linux-master/linux-master not found; fetching upstream Linux ${KERNEL_VER}..."
+  for req in curl tar xz python3; do
+    command -v "${req}" >/dev/null 2>&1 || { echo "ERROR: Missing required tool: ${req}" >&2; exit 1; }
+  done
+  WORK_TMP="$(mktemp -d)"
+  TARBALL="${WORK_TMP}/linux-${KERNEL_VER}.tar.xz"
+  URL="https://cdn.kernel.org/pub/linux/kernel/v${KERNEL_MAJOR}.x/linux-${KERNEL_VER}.tar.xz"
+  curl -fSL "${URL}" -o "${TARBALL}"
+  if [ "${KERNEL_VER}" = "7.0.13" ]; then
+    echo "c59f83e4e29694803a839ff86fa88dd77a6c6d1f0d88dc557b32806c3a3f07f0  ${TARBALL}" | sha256sum -c -
+  fi
+  tar -xf "${TARBALL}" -C "${WORK_TMP}"
+  KERNEL_SRC="${WORK_TMP}/linux-${KERNEL_VER}"
+  echo "[0b/4] Applying tracked ASTRA kernel overlay..."
+  python3 "${PROJECT_ROOT}/kernel/apply_astra_overlay.py" "${KERNEL_SRC}"
+fi
+
+if [ ! -f "${KERNEL_SRC}/arch/x86/configs/astra_defconfig" ]; then
+  echo "ERROR: astra_defconfig missing under ${KERNEL_SRC}/arch/x86/configs/" >&2
   exit 1
 fi
 
 mkdir -p "${OUT_DIR}"
 cd "${KERNEL_SRC}"
 
-echo "[1/4] Loading astra_defconfig..."
+echo "[1/4] Loading astra_defconfig and resolving defaults non-interactively..."
 make astra_defconfig
+make olddefconfig
 
 echo "[2/4] Building Debian kernel packages (bindeb-pkg, LOCALVERSION=${LOCALVERSION})..."
-make -j"$(nproc)" bindeb-pkg LOCALVERSION="${LOCALVERSION}" KDEB_PKGVERSION="7.0.13-astra1"
+make -j"$(nproc)" bindeb-pkg LOCALVERSION="${LOCALVERSION}" KDEB_PKGVERSION="${KERNEL_VER}-astra1"
 
 echo "[3/4] Collecting .deb artifacts..."
 PARENT_DIR="$(dirname "${KERNEL_SRC}")"

@@ -32,7 +32,8 @@ jobs:
               apt-get update
               apt-get install -y --no-install-recommends \
                 build-essential bc bison flex libelf-dev libssl-dev \
-                dwarves rsync kmod cpio dpkg-dev apt-utils debhelper
+                dwarves rsync kmod cpio dpkg-dev apt-utils debhelper \
+                curl xz-utils python3 ca-certificates
               bash tools/build_kernel_deb.sh
               bash tools/build_apt_repo.sh build_out/kernel build_out/apt-repo
               chmod -R a+rX build_out

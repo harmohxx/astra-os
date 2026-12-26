@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config SECURITY_ASTRA
+	bool "ASTRA OS Experimental Security Sentinel"
+	depends on SECURITY
+	depends on SECURITYFS
+	default y
+	help
+	  Enables the experimental ASTRA OS Security Sentinel LSM.
+	  Provides capability checks for ptrace and mount, basic exec/fork
+	  logging, and exports status via securityfs.
+	  This is not a certified multi-level security (MLS) implementation.
