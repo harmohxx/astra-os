@@ -34,7 +34,17 @@ grep -E '^(PRETTY_NAME|VERSION_ID)=' /etc/os-release || true
 df -h "${LIVE_BUILD_DIR}" || true
 
 echo "[1/3] Configuring Debian Bookworm live-build profile..."
-rm -rf .build chroot binary live-image-*.iso *.iso
+rm -rf .build chroot binary live-image-*.iso *.iso config/packages.chroot/linux-image-*-astra*.deb
+if [ "${ASTRA_INCLUDE_CUSTOM_KERNEL:-0}" = "1" ]; then
+  KERNEL_DEB="$(find "${OUT_DIR}/kernel" -maxdepth 1 -type f -name 'linux-image-*_amd64.deb' | head -n 1 || true)"
+  if [ -z "${KERNEL_DEB}" ]; then
+    echo "ERROR: ASTRA_INCLUDE_CUSTOM_KERNEL=1 set, but no linux-image-*_amd64.deb found in ${OUT_DIR}/kernel." >&2
+    exit 1
+  fi
+  mkdir -p config/packages.chroot
+  cp -f "${KERNEL_DEB}" config/packages.chroot/
+  echo "[+] Staged custom ASTRA kernel package: $(basename "${KERNEL_DEB}")"
+fi
 ./auto/config
 
 echo "[2/3] Building ASTRA OS hybrid ISO (this takes several minutes and needs internet)..."

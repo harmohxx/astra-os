@@ -1,0 +1,8 @@
+# ASTRA OS APT repository template (disabled by default until you host your repo).
+# Build a repo from your .deb artifacts using:
+#   ASTRA_GPG_KEY=<your-gpg-key-id> bash tools/build_apt_repo.sh build_out/kernel build_out/apt-repo
+#
+# Once hosted over HTTPS with its public key installed at /etc/apt/keyrings/astra-os.gpg,
+# copy this file to /etc/apt/sources.list.d/astra.list and replace <REPO_URL>:
+#
+# deb [signed-by=/etc/apt/keyrings/astra-os.gpg] https://<REPO_URL>/apt-repo bookworm main

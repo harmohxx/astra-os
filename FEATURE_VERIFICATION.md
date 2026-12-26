@@ -98,19 +98,24 @@ certify production, ISO, hardware, or external-service behavior.
   live provider response is blocked pending an approved endpoint and credential.
 - **Limitations:** no secrets storage or provider connection exists on this host.
 
-## Local background API
+## Local background API & interactive Control Center
 
-- **Status:** VERIFIED
+- **Status:** VERIFIED (in-process HTTP tests; systemd install pending ISO boot)
 - **Source:** `applications/astra-services/astra_api.py`,
+  `applications/astra-command/astra_dashboard.py`,
   `system/services/astra-services.service`
 - **Dependencies:** Python 3 standard library; systemd is required only for the
   production unit.
-- **Actual data source:** local SQLite record store.
-- **Execution:** `python tests/unit/test_astra_api.py`
-- **Expected/actual output:** loopback `/health` returns status `ok` and confirms
-  audit-chain validity.
-- **Limitations:** production systemd installation is blocked pending Debian
-  package integration; endpoint is loopback-only by design.
+- **Actual data source:** local SQLite record store, `astra_command`,
+  `sentinel_status`, `astra_shield`, `astra_compliance`, `astra_attest`, and
+  `astra_connect`.
+- **Execution:** `python tests/unit/test_astra_api.py` and
+  `python tests/unit/test_dashboard_proxy.py`
+- **Expected/actual output:** authenticated REST endpoints (`v0.2`) and
+  loopback same-origin dashboard proxy pass RBAC, clearance, CRUD, GeoJSON,
+  audit, and logout revocation checks.
+- **Limitations:** production systemd installation is pending Debian ISO boot;
+  both endpoints are loopback-only by design (`127.0.0.1:8765` / `:8787`).
 
 ## Tactical Geospatial Engine (Eye)
 

@@ -45,6 +45,8 @@ If you want to explore the desktop first, simply close the setup wizard — you 
 
 ## 5. Complete the ASTRA OS Setup Wizard (Calamares)
 
+Before opening Calamares, the USB performs a quick automatic preflight check and shows a warning **only** if it detects **BitLocker**, **Intel RST/VMD**, or a **< 200 MB Windows EFI partition**. Otherwise, it launches the wizard directly.
+
 The live installer works offline and does not modify your disk until you confirm the installer summary.
 
 ### Option A — Dual-boot alongside Windows
@@ -65,8 +67,9 @@ The live installer works offline and does not modify your disk until you confirm
   ```bash
   sudo os-prober && sudo update-grub
   ```
-- **32-bit Windows apps (`.exe`):** 64-bit `wine`/`wine64` is preinstalled. To add 32-bit Windows app support:
+- **32-bit Windows apps (`.exe`):** 64-bit `wine`/`wine64` and `winetricks` are preinstalled. To add 32-bit Windows app support and refresh ClamAV/Suricata definitions when online:
   ```bash
-  sudo dpkg --add-architecture i386 && sudo apt update && sudo apt install wine32
+  astra-extras all
   ```
+- **Included everyday utilities:** `Synaptic` (GUI package manager), `Timeshift` (system snapshots), `GParted`, `LibreOffice`, `VLC`, `Evince`, `Papirus-Dark` icons, `Inter` font, `zram` (`zstd`), and `power-profiles-daemon`.
 - **Live vs. installed credentials:** No default login autologin is enabled on the installed system; you create your own user and sudo password during installation.

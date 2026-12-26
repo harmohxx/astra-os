@@ -11,6 +11,20 @@ LOG_OUT="${ASTRA_QEMU_LOG:-build_out/qemu_iso_boot.log}"
 [ -f "${ISO_PATH}" ] || { echo "ERROR: ISO not found: ${ISO_PATH}" >&2; exit 1; }
 command -v qemu-system-x86_64 >/dev/null 2>&1 || { echo "ERROR: qemu-system-x86_64 is required." >&2; exit 1; }
 
+# Optional structural ISO verification when xorriso is available
+if command -v xorriso >/dev/null 2>&1; then
+  echo "[+] Checking ISO structure with xorriso..."
+  ISO_TREE="$(xorriso -indev "${ISO_PATH}" -find / -maxdepth 3 2>/dev/null || true)"
+  for expected in "/live/filesystem.squashfs" "/boot/grub/grub.cfg" "/isolinux" "/.disk/info"; do
+    if ! printf '%s\n' "${ISO_TREE}" | grep -q "${expected}"; then
+      echo "WARN: Expected ISO path not listed: ${expected}" >&2
+    fi
+  done
+  if ! printf '%s\n' "${ISO_TREE}" | grep -qi "/EFI"; then
+    echo "WARN: Expected /EFI directory not listed in ISO." >&2
+  fi
+fi
+
 mkdir -p "$(dirname "${LOG_OUT}")"
 TMP_DIR="$(mktemp -d)"
 SWTPM_PID=""
@@ -109,6 +123,10 @@ fi
 if [ -s "${LOG_OUT}" ]; then
   echo "[+] Serial log captured ($(wc -c < "${LOG_OUT}") bytes): ${LOG_OUT}"
   tail -n 40 "${LOG_OUT}" || true
+  if grep -qE "Kernel panic - not syncing|Oops:|end Kernel panic" "${LOG_OUT}" 2>/dev/null; then
+    echo "FAIL: Kernel panic or Oops observed in QEMU (${MODE})." >&2
+    exit 1
+  fi
 fi
 
 if grep -qE "ISOLINUX|GRUB|GNU GRUB|BdsDxe|Linux version|SYSLINUX|Booting|UEFI" "${LOG_OUT}" 2>/dev/null; then

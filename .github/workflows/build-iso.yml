@@ -2,6 +2,12 @@ name: Build ASTRA OS ISO
 
 on:
   workflow_dispatch:
+    inputs:
+      include_custom_kernel:
+        description: "Bundle custom ASTRA Linux 7.0.13 kernel .deb (disables Debian-signed kernel trust under stock Secure Boot)"
+        type: boolean
+        required: false
+        default: false
   push:
     tags:
       - "v*"
@@ -34,6 +40,7 @@ jobs:
             tests/unit/test_astra_api.py \
             tests/unit/test_adapters_and_ctl.py \
             tests/unit/test_command_sentinel_dashboard.py \
+            tests/unit/test_dashboard_proxy.py \
             tests/unit/test_astra_shield.py \
             tests/unit/test_astra_attest.py \
             tests/unit/test_compliance_and_mac.py; do
@@ -68,11 +75,18 @@ jobs:
             tools/build_apt_repo.sh
 
       - name: Build ASTRA OS ISO inside native debian:bookworm container
+        env:
+          INCLUDE_CUSTOM_KERNEL: ${{ inputs.include_custom_kernel || 'false' }}
         run: |
           mkdir -p build_out
           set -o pipefail
+          KERNEL_ENV="0"
+          if [ "${INCLUDE_CUSTOM_KERNEL}" = "true" ]; then
+            KERNEL_ENV="1"
+          fi
           docker run --rm --privileged \
             -e DEBIAN_FRONTEND=noninteractive \
+            -e ASTRA_INCLUDE_CUSTOM_KERNEL="${KERNEL_ENV}" \
             -v "${GITHUB_WORKSPACE}:/work" \
             -w /work \
             debian:bookworm \
@@ -95,6 +109,11 @@ jobs:
                 cpio \
                 gnupg \
                 rsync
+              if [ "${ASTRA_INCLUDE_CUSTOM_KERNEL}" = "1" ]; then
+                apt-get install -y --no-install-recommends \
+                  build-essential bc bison flex libelf-dev libssl-dev dwarves kmod debhelper
+                bash tools/build_kernel_deb.sh
+              fi
               bash build/build_iso.sh
               chmod -R a+rX build_out
             ' 2>&1 | tee build_out/build_iso.log

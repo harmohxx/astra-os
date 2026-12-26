@@ -53,6 +53,7 @@ REQUIRED_FILES = (
     "build/live-build/config/hooks/normal/060-astra-installer.hook.chroot",
     "build/live-build/config/hooks/live/090-astra-branding.hook.binary",
     "build/live-build/config/includes.chroot/etc/live/config.conf.d/10-astra-user.conf",
+    "build/live-build/config/includes.chroot/etc/apt/sources.list.d/astra.list.template",
     "build/live-build/config/package-lists/astra-core.list.chroot",
     "build/live-build/config/package-lists/astra-installer.list.chroot",
     "build/live-build/config/package-lists/astra-security.list.chroot",

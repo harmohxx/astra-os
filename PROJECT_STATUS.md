@@ -1,33 +1,18 @@
 # Project status
 
-Updated: 2026-12-19
+Updated: 2026-12-26
 
 | Area | Status | Evidence / next action |
 | --- | --- | --- |
-| Source audit | IN DEVELOPMENT | Kernel tree identified as Linux 7.0.13 ASTRA fork; no complete distribution found. |
-| Version control baseline | BLOCKED | `astra-development` branch and staging baseline exist, but the first commit is blocked until the repository owner configures Git `user.name` and `user.email`. |
-| Linux build environment | BLOCKED | Official Winget installs for Ubuntu 24.04 and Docker Desktop were started but are stalled awaiting Windows interactive completion/UAC or restart; Docker/QEMU/live-build remain unverified. |
-| Kernel configuration | IMPLEMENTED | `arch/x86/configs/astra_defconfig` exists; runtime boot remains unverified. |
-| Recovery initramfs | VERIFIED | Structural and runtime checks pass (32/32 checks pass in `astra_validator.py`); BusyBox shell, mount applet, console devices, and stub fallback verified. |
-| Runtime adapters | TESTING | Source compiles; credentials/hardware and live integration tests remain required. |
-| Local operational services | VERIFIED | SQLite authority, cases, evidence hashing/verification, report generation, GeoJSON import, incidents, and hash-linked audit chain passed 4 local unit tests. |
-| Command status collector | VERIFIED | Read-only local CPU/load, memory where available, and storage metrics collector executed with actual Windows host data. |
-| Defensive tool status | VERIFIED | Executed local tool inspection; all optional defensive tools are truthfully reported as not installed on this Windows host. |
-| AI provider adapter | IMPLEMENTED | OpenAI-compatible client fails closed without approved endpoint/model; live provider verification requires operator configuration. |
-| Local background API | VERIFIED | Loopback health API passed an in-process HTTP test; systemd installation into the Debian image remains unverified. |
-| Unified control CLI (astra_ctl) | VERIFIED | Implemented `astra_ctl.py`; verified status, sentinel, audit, evidence hashing, feed dispatch, offline tactical map generation, and connect registry. |
-| Open government feeds | VERIFIED | Implemented and verified adapters for CISA KEV (`threatmap.py`), USGS Seismic Hazards (`usgs_seismic.py`), NOAA/NWS Alerts (`noaa_alerts.py`), NASA GIBS (`godseye.py`), and ADS-B (`radar.py`). |
-| Tactical Geospatial Engine (Eye) | VERIFIED | Implemented `applications/astra-eye/astra_eye.py`; offline-capable HTML/SVG tactical dashboard and GeoJSON export verified. |
-| Hardware & Feed Registry (Connect) | VERIFIED | Implemented `applications/astra-connect/astra_connect.py`; sensor profiles for SDR, GPS, LoRa/Meshtastic, and public feeds verified. |
-| OS Hardening Baseline & AppArmor | VERIFIED (source) | Added `system/security/nftables.conf`, `99-astra-hardening.conf`, `99-astra.rules`, and `apparmor/usr.lib.astra.astra_api.py`; installed via `040-astra-hardening.hook.chroot`. Runtime enforcement pending Linux ISO boot. |
-| ASTRA Shield (firewall/Tor/MAC CLI) | VERIFIED | Added `applications/astra-sentinel/astra_shield.py`, `runtime/bin/astra-shield`, and `astra_ctl.py shield`; verified truthful tool checks and policy inspection. |
-| Control Center Dashboard | VERIFIED | Added `applications/astra-command/astra_dashboard.py`, upgraded `astra_command.py` (real Windows memory/uptime/IPs) and `sentinel_status.py` (31 tools + Windows Firewall + hardening configs); static HTML snapshot verified. |
-| Government Monitoring Suite | PARTIALLY ACTIVE (2 local tools; 17 integration adapters) | The catalog now includes Wazuh, Velociraptor, Falco, Sigma, OpenCTI, MISP, Arkime, DFIR-IRIS, Timesketch, Volatility, Trivy, Kismet, OpenTAK, observability, Suricata, osquery, and Zeek. **Volatility 3 (2.28.2)** and **Sigma CLI (4.2.0)** are verified locally. Heavy server stacks remain blocked by the absent Linux/Docker host and available RAM; Falco, Kismet, Netdata, Suricata capture, and Zeek require a booted Linux environment and, where applicable, authorized capture hardware/interfaces. |
-| Debian live ISO profile | CI BUILD & BOOT PIPELINE WIRED | The amd64 Debian Bookworm profile declares 89 packages across core, security, and Wine compatibility lists, including Suricata from Bookworm backports, YARA, AppArmor profiles, `sbsigntool`, `efitools`, `mokutil`, `tpm2-abrmd`, `tpm2-tools`, and update-integrity tooling. `.github/workflows/build-iso.yml` builds the ISO and runs QEMU BIOS and UEFI+`swtpm` boot checks on tag push / dispatch. |
-| Secure Boot & TPM 2.0 attestation | IMPLEMENTED (architecture & tooling) | Added `docs/SECURE_BOOT_ATTESTATION.md`, `tools/secure_boot/generate_keys.sh`, `tools/secure_boot/sign_boot_chain.sh`, `tools/secure_boot/qemu_secure_boot_test.sh`, `applications/astra-attest/astra_attest.py`, `runtime/bin/astra-attest`, `system/services/astra-attest.service`, and `astra_ctl.py attest`. Production hardware PK/KEK/db enrollment and Microsoft third-party UEFI CA signing require operator keys and physical hardware. |
-| Application-level MAC & compliance self-assessment | IMPLEMENTED | Added classification/clearance label enforcement (`UNCLASSIFIED`, `INTERNAL`, `RESTRICTED`, `SENSITIVE`) to `AstraStore`, AppArmor profiles for `astra_ctl` and `astra_attest`, and `applications/astra-sentinel/astra_compliance.py` (`astra-compliance`, `astra_ctl.py compliance`) mapped to CIS / NIST SP 800-53 controls. This is NOT an accredited MLS kernel or formal certification. |
-| Integration onboarding & monitoring stack | IMPLEMENTED (operator-configured) | Added `runtime/env.template` (zero embedded secrets), `tools/bootstrap_gov_stack.sh`, expanded `runtime/docker-compose.gov-monitoring.yml` (observability, SIEM, EDR, threat-intel, IR, tactical profiles), and `astra_ctl.py monitor doctor`. Live connections to Shodan, AIS, Wazuh, OpenCTI, MISP, etc. still require operator API keys, approved scope, and deployment host resources. |
-| Certification claims | NOT APPLICABLE | No government/military certification (Common Criteria, FIPS 140-3, FedRAMP, or MLS accreditation) is claimed or possible in software alone. |
+| Source audit | IN DEVELOPMENT | Kernel tree identified as Linux 7.0.13 ASTRA fork; Git baseline active on `astra-development` (`harmohxx/astra-os`). |
+| Linux build environment | BLOCKED (local Windows host) | Docker, `live-build`, and QEMU are not installed locally on Windows; GitHub Actions workflows build both the ISO and custom kernel `.deb` in `debian:bookworm`. |
+| Custom kernel `.deb` & APT repo | IMPLEMENTED | `tools/build_kernel_deb.sh`, `tools/build_apt_repo.sh`, `.github/workflows/build-kernel-deb.yml`, and `astra.list.template` ready; optional `include_custom_kernel` toggle wired into `build-iso.yml`. |
+| Recovery initramfs | VERIFIED | Structural and runtime checks pass (`astra_validator.py`); BusyBox shell, mount applet, console devices, and stub fallback verified. |
+| Local operational services & REST API v0.2 | VERIFIED | `astra_services.py` + `astra_api.py` provide authenticated endpoints for sessions/logout, cases, timeline, incidents, entities, GeoJSON, collections, audit logs, Shield, and Compliance with RBAC and clearance enforcement. |
+| Control Center interactive UI | VERIFIED | `astra_dashboard.py` serves a tabbed offline-first web app (`Overview`, `Hardening & Tools`, `Shield & Firewall`, `Compliance & Attest`, `Cases & Records`, `Tactical Map`, `Connect`) with same-origin loopback API proxy (`127.0.0.1:8765`). |
+| Debian live ISO profile (166 packages) | VALIDATED (source); CI BUILD READY | `validate_live_profile.py` passes (166 packages): XFCE + `Papirus-Dark` + `Inter`, Plymouth silent boot splash, direct-to-Calamares autostart, BitLocker/RST/EFI preflight warnings, `zstd` squashfs/initramfs, `shim-signed`/`grub-efi-amd64-signed`, `Synaptic`, `Timeshift`, `zram`, `LibreOffice`, `VLC`, `wine`/`winetricks`, `astra-extras`, and hardware firmware/microcode. |
+| ISO structural & QEMU boot checks | WIRED | `tools/secure_boot/qemu_secure_boot_test.sh` checks ISO layout via `xorriso`, flags kernel panics/Oops, and boots BIOS and UEFI+`swtpm`. |
+| Certification / production keys | NOT APPLICABLE | No government/military certification, operator API keys, or HSM/Microsoft UEFI CA signing keys are included. |
 
 See `FEATURE_VERIFICATION.md` for source files, real data sources, commands,
 actual test outcomes, and limitations for every current feature group.
