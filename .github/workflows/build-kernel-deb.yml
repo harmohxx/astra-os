@@ -23,6 +23,7 @@ jobs:
           mkdir -p build_out
           sed -i 's/\r$//' tools/build_kernel_deb.sh tools/build_apt_repo.sh
           chmod +x tools/build_kernel_deb.sh tools/build_apt_repo.sh
+          set -o pipefail
           docker run --rm \
             -e DEBIAN_FRONTEND=noninteractive \
             -v "${GITHUB_WORKSPACE}:/work" \
@@ -31,13 +32,33 @@ jobs:
             bash -euo pipefail -c '
               apt-get update
               apt-get install -y --no-install-recommends \
-                build-essential bc bison flex libelf-dev libssl-dev \
-                dwarves rsync kmod cpio dpkg-dev apt-utils debhelper \
-                curl xz-utils python3 ca-certificates
+                build-essential bc bison flex libelf-dev libdw-dev libssl-dev \
+                openssl dwarves rsync kmod cpio dpkg-dev apt-utils debhelper \
+                curl xz-utils python3 ca-certificates zstd libzstd-dev gawk \
+                lsb-release
               bash tools/build_kernel_deb.sh
               bash tools/build_apt_repo.sh build_out/kernel build_out/apt-repo
               chmod -R a+rX build_out
-            '
+            ' 2>&1 | tee build_out/kernel_build.log
+
+      - name: Show tail of kernel build log on failure
+        if: failure()
+        run: |
+          if [ -f build_out/kernel_build.log ]; then
+            echo "=== Error lines in kernel_build.log ==="
+            grep -niE '(error:|fatal:|unmet|missing|failed|dpkg-checkbuilddeps)' build_out/kernel_build.log | tail -n 50 || true
+            echo "=== Last 100 lines of kernel_build.log ==="
+            tail -n 100 build_out/kernel_build.log
+          fi
+
+      - name: Upload kernel build log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: astra-kernel-build-log
+          path: build_out/kernel_build.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload ASTRA kernel .deb and APT repository artifacts
         uses: actions/upload-artifact@v4

@@ -72,7 +72,7 @@ make astra_defconfig
 make olddefconfig
 
 echo "[2/4] Building Debian kernel packages (bindeb-pkg, LOCALVERSION=${LOCALVERSION})..."
-make -j"$(nproc)" bindeb-pkg LOCALVERSION="${LOCALVERSION}" KDEB_PKGVERSION="${KERNEL_VER}-astra1"
+make -j"$(nproc)" bindeb-pkg LOCALVERSION="${LOCALVERSION}" KDEB_PKGVERSION="${KERNEL_VER}-astra1" KDEB_CHANGELOG_DIST="bookworm"
 
 echo "[3/4] Collecting .deb artifacts..."
 PARENT_DIR="$(dirname "${KERNEL_SRC}")"
