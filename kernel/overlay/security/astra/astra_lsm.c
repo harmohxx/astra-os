@@ -54,10 +54,10 @@ static int astra_bprm_creds_for_exec(struct linux_binprm *bprm)
 	return 0;
 }
 
-static int astra_task_alloc(struct task_struct *task, unsigned long clone_flags)
+static int astra_task_alloc(struct task_struct *task, u64 clone_flags)
 {
 	if (current_cred()->uid.val == 0) {
-		pr_debug("[ASTRA-SENTINEL] Process fork by root: %s (pid %d) flags=0x%lx\n",
+		pr_debug("[ASTRA-SENTINEL] Process fork by root: %s (pid %d) flags=0x%llx\n",
 			 current->comm, current->pid, clone_flags);
 	}
 	return 0;
