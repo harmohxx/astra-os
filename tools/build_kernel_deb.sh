@@ -41,11 +41,18 @@ if [ ! -d "${KERNEL_SRC}" ] || [ ! -f "${KERNEL_SRC}/Makefile" ]; then
   done
   WORK_TMP="$(mktemp -d)"
   TARBALL="${WORK_TMP}/linux-${KERNEL_VER}.tar.xz"
-  URL="https://cdn.kernel.org/pub/linux/kernel/v${KERNEL_MAJOR}.x/linux-${KERNEL_VER}.tar.xz"
+  BASE_URL="https://cdn.kernel.org/pub/linux/kernel/v${KERNEL_MAJOR}.x"
+  URL="${BASE_URL}/linux-${KERNEL_VER}.tar.xz"
   curl -fSL "${URL}" -o "${TARBALL}"
-  if [ "${KERNEL_VER}" = "7.0.13" ]; then
-    echo "c59f83e4e29694803a839ff86fa88dd77a6c6d1f0d88dc557b32806c3a3f07f0  ${TARBALL}" | sha256sum -c -
+  echo "[0a/4] Verifying SHA-256 against official kernel.org sha256sums.asc..."
+  SUMS_FILE="${WORK_TMP}/sha256sums.asc"
+  curl -fSL "${BASE_URL}/sha256sums.asc" -o "${SUMS_FILE}"
+  EXPECTED_HASH="$(awk -v f="linux-${KERNEL_VER}.tar.xz" '{name=$2; sub(/^\*/, "", name); if (name == f) { print $1; exit }}' "${SUMS_FILE}")"
+  if [ -z "${EXPECTED_HASH}" ]; then
+    echo "ERROR: Could not find checksum entry for linux-${KERNEL_VER}.tar.xz in ${BASE_URL}/sha256sums.asc" >&2
+    exit 1
   fi
+  echo "${EXPECTED_HASH}  ${TARBALL}" | sha256sum -c -
   tar -xf "${TARBALL}" -C "${WORK_TMP}"
   KERNEL_SRC="${WORK_TMP}/linux-${KERNEL_VER}"
   echo "[0b/4] Applying tracked ASTRA kernel overlay..."
